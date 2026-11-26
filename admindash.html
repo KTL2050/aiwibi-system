@@ -901,11 +901,11 @@
         const medals = ['🏆','🥈','🥉'];
         const linkCounts = await getSubmittedLinkCounts(data.mothers.map(m => m.userId));
 
-        // Attach each mother's points, then rank by points (not by views/order
-        // returned from the analytics function) before slicing to the top 10.
+        // Attach each mother's points, then rank by engagements (views break
+        // a tie) before slicing to the top 10.
         const ranked = data.mothers
           .map(m => ({ ...m, linkCount: linkCounts.get(m.userId) ?? 0, points: (linkCounts.get(m.userId) ?? 0) * 100 }))
-          .sort((a, b) => b.points - a.points)
+          .sort((a, b) => (b.totalEngagements - a.totalEngagements) || (b.totalViews - a.totalViews))
           .slice(0, 10);
 
         mothersTableBody.innerHTML = ranked.map((m, i) => {
