@@ -102,7 +102,10 @@ Deno.serve(async (req) => {
     seen.add(postId)
     const accountId = accountOf.get(`${s.user_id}|${platform}`)
     if (!accountId) { skipped.notConnected++; continue }
-    targets.push({ userId: s.user_id, creator: mothers.get(s.user_id), platform, postId, accountId, url: s.video_url })
+    // fullUrl: the resolved link (tiktok.com/@…/video/<id>) — the pages match
+    // videos by the ID inside it, which a short vt.tiktok.com link doesn't have.
+    targets.push({ userId: s.user_id, creator: mothers.get(s.user_id), platform, postId, accountId, url: s.video_url,
+                   fullUrl: resolved.get(s.video_url) || s.video_url })
   }
 
   if (dry) {
@@ -125,13 +128,20 @@ Deno.serve(async (req) => {
     const r = await fetchPostAnalytics(t.accountId, t.platform, t.postId, KEY)
     if (!r.success) { failed.push({ creator: t.creator, url: t.url, reason: r.message }); continue }
     const p = r.post
+    // An answer with no numbers at all means the video is deleted, private or
+    // not on her account: don't save it (it would show as 0 views).
+    const a = p.aggregated || {}
+    if ([a.views, a.likes, a.comments, a.shares].every(v => v === null || v === undefined)) {
+      failed.push({ creator: t.creator, url: t.url, reason: 'No numbers returned (deleted, private or not on her account)' })
+      continue
+    }
     savedRows.push({
       snapshot_date: today,
       platform: t.platform,
       post_id: t.postId,
       user_id: t.userId,
       account_id: t.accountId,
-      url: p.platforms?.[0]?.platformPostUrl ?? t.url,
+      url: p.platforms?.[0]?.platformPostUrl ?? t.fullUrl,
       views: p.aggregated?.views ?? null,
       likes: p.aggregated?.likes ?? null,
       comments: p.aggregated?.comments ?? null,
