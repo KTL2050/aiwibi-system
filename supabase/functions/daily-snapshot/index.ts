@@ -13,6 +13,7 @@
 // the SNAPSHOT_CRON_SECRET function secret.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { fetchAccountPosts, activeCreatorIds } from '../_shared/postpeer.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -74,16 +75,8 @@ async function getAccountAnalytics(db: any, account: any, today: string, POSTPEE
     console.log(`[token-audit] CACHE MISS — calling PostPeer for account ${id} (${account.platform})`)
   }
 
-  let data: any
-  try {
-    const res = await fetch(
-      `https://api.postpeer.dev/v1/analytics?source=platform&accountId=${id}&platform=${account.platform}&limit=50`,
-      { headers: { 'x-access-key': POSTPEER_KEY }, signal: AbortSignal.timeout(20000) }
-    )
-    data = await res.json()
-  } catch (e) {
-    data = { success: false, error: String(e) }
-  }
+  // Sync the account's recent posts in PostPeer, then list them.
+  const data: any = await fetchAccountPosts(id, account.platform, POSTPEER_KEY)
 
   if (data?.success) {
     const now = new Date().toISOString()
@@ -147,11 +140,17 @@ Deno.serve(async (req) => {
   const list = (accounts || []).filter((a: any) => a.postpeer_account_id)
   const byAccountId = new Map(list.map((a: any) => [String(a.postpeer_account_id), a]))
 
-  // 1) Today: one (shared, cached) fetch per account → snapshot rows.
+  // Only creators who submitted in the last 60 days are refreshed (credits);
+  // the others keep their earlier snapshots.
+  const active = await activeCreatorIds(db)
+  const toFetch = list.filter((a: any) => active.has(a.user_id))
+  console.log(`[snapshot] ${toFetch.length} of ${list.length} accounts belong to active creators`)
+
+  // 1) Today: one (shared, cached) fetch per active account → snapshot rows.
   let todayRows = 0, failed = 0
-  const payloads = await pMap(list, 6, (a: any) => getAccountAnalytics(db, a, today, POSTPEER_KEY))
+  const payloads = await pMap(toFetch, 6, (a: any) => getAccountAnalytics(db, a, today, POSTPEER_KEY))
   const rows: any[] = []
-  list.forEach((a: any, i: number) => {
+  toFetch.forEach((a: any, i: number) => {
     if (!payloads[i]) { failed++; return }
     rows.push(...rowsFrom(payloads[i], a, today))
   })

@@ -1,5 +1,6 @@
 // supabase/functions/postpeer-get-all-analytics/index.ts
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { fetchAccountPosts, activeCreatorIds } from '../_shared/postpeer.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -172,7 +173,7 @@ async function getLastGoodAccountData(supabase: any, account: any) {
 // all-analytics dashboard. Whichever one asks for a given connected
 // account first each day pays the PostPeer token; every other call
 // for that same account that day reuses the cached response.
-async function getAccountAnalytics(supabase: any, account: any, today: string, POSTPEER_KEY: string) {
+async function getAccountAnalytics(supabase: any, account: any, today: string, POSTPEER_KEY: string, active = true) {
   const id = account.postpeer_account_id
   const ACCOUNT_CACHE_KEY = `account:${id}:${today}`
 
@@ -186,6 +187,17 @@ async function getAccountAnalytics(supabase: any, account: any, today: string, P
 
   if (cachedAccount?.payload && cachedAccount.payload.__pending !== true) {
     return cachedAccount.payload
+  }
+
+  // Creators with no submission in the last 60 days aren't refreshed from
+  // PostPeer (keeps us within the monthly credits): serve their last copy.
+  if (!active) {
+    const { data: latest } = await supabase
+      .from('analytics_cache')
+      .select('payload')
+      .eq('cache_key', `account:${id}:latest`)
+      .maybeSingle()
+    return latest?.payload?.success ? latest.payload : { success: true, posts: [] }
   }
 
   // 2) Atomically CLAIM this account before calling PostPeer so a concurrent
@@ -211,15 +223,8 @@ async function getAccountAnalytics(supabase: any, account: any, today: string, P
     console.log(`[token-audit] CACHE MISS — calling PostPeer for account ${id} (${account.platform})`)
   }
 
-  // 3) Call PostPeer.
-  const url = `https://api.postpeer.dev/v1/analytics?source=platform&accountId=${id}&platform=${account.platform}&limit=50`
-  let data: any
-  try {
-    const res = await fetchWithTimeout(url, { headers: { 'x-access-key': POSTPEER_KEY } }, 20000)
-    data = await res.json()
-  } catch (e) {
-    data = { success: false, error: String(e) }
-  }
+  // 3) Call PostPeer (sync the account's recent posts, then list them).
+  const data: any = await fetchAccountPosts(id, account.platform, POSTPEER_KEY)
 
   // 4) Success: save today's copy AND the rolling "latest" snapshot.
   if (data?.success) {
@@ -391,8 +396,9 @@ Deno.serve(async (req) => {
 
   // ── PostPeer, in parallel ────────────────────────────────────────
   const POSTPEER_KEY = Deno.env.get('POSTPEER_API_KEY')!
+  const active = await activeCreatorIds(db)
   const accountResults = await pMap(accounts, 6, (account: any) =>
-    getAccountAnalytics(db, account, today, POSTPEER_KEY)
+    getAccountAnalytics(db, account, today, POSTPEER_KEY, active.has(account.user_id))
   )
   console.log(`[perf] ${accounts.length} accounts fetched (${Date.now() - t0}ms)`)
 
@@ -405,6 +411,7 @@ Deno.serve(async (req) => {
 
   const perMother: Record<string, any> = {}
   const allPosts: any[] = []
+  const counted: Record<string, Set<string>> = {}   // user → post IDs already added
   let postpeerFailed = false
 
   accounts.forEach((account: any, idx: number) => {
@@ -432,6 +439,8 @@ Deno.serve(async (req) => {
 
         // Skip anything the mother didn't submit — same rule as her own dashboard
         if (!submittedIds.has(postId)) continue
+        if (counted[account.user_id]?.has(postId)) continue
+        ;(counted[account.user_id] ??= new Set()).add(postId)
 
         // Instagram often returns null for views (Insights access may not be
         // granted) — keep null distinct from a genuine zero.
@@ -467,6 +476,56 @@ Deno.serve(async (req) => {
       postpeerFailed = true
     }
   })
+
+  // ── Fallback: last saved numbers from the nightly snapshots ─────
+  // A submitted video that isn't in her account's current list (older than
+  // the list, or PostPeer down) shows its most recent saved numbers instead
+  // of nothing. Costs no PostPeer credits.
+  const missingIds = new Set<string>()
+  for (const [uid, ids] of Object.entries(submittedIdsByUser)) {
+    if (!perMother[uid]) continue
+    for (const pid of ids) if (pid && !counted[uid]?.has(pid)) missingIds.add(pid)
+  }
+  if (missingIds.size) {
+    const latestSaved = new Map<string, any>()   // "user|post" → newest snapshot row
+    for (const part of chunk([...missingIds], 200)) {
+      const { data: snaps } = await db
+        .from('post_daily_stats')
+        .select('post_id, platform, user_id, url, views, likes, comments, shares, published_at, snapshot_date')
+        .in('post_id', part)
+        .order('snapshot_date', { ascending: false })
+      for (const s of snaps || []) {
+        const k = `${s.user_id}|${s.post_id}`
+        if (!latestSaved.has(k)) latestSaved.set(k, s)
+      }
+    }
+    for (const s of latestSaved.values()) {
+      if (!perMother[s.user_id] || !submittedIdsByUser[s.user_id]?.has(s.post_id)) continue
+      if (counted[s.user_id]?.has(s.post_id)) continue
+      ;(counted[s.user_id] ??= new Set()).add(s.post_id)
+
+      const views = s.views ?? null
+      const likes = Number(s.likes ?? 0), comments = Number(s.comments ?? 0), shares = Number(s.shares ?? 0)
+      const engagement = likes + comments + shares
+      perMother[s.user_id].totalViews += Number(views ?? 0)
+      perMother[s.user_id].totalEngagements += engagement
+      perMother[s.user_id].totalPosts += 1
+      perMother[s.user_id].platforms[s.platform] = (perMother[s.user_id].platforms[s.platform] || 0) + Number(views ?? 0)
+      allPosts.push({
+        userId: s.user_id,
+        motherName: profileMap[s.user_id]?.full_name || 'Unknown',
+        country: profileMap[s.user_id]?.country || null,
+        platform: s.platform,
+        content: null,
+        publishedAt: s.published_at,
+        views: views === null ? null : Number(views),
+        likes, comments, shares, engagement,
+        url: s.url,
+        savedOn: s.snapshot_date,   // numbers as last saved, not live
+      })
+    }
+    console.log(`[perf] ${latestSaved.size} videos filled from saved snapshots (${Date.now() - t0}ms)`)
+  }
 
   const mothers = Object.values(perMother).sort((a: any, b: any) => b.totalViews - a.totalViews)
 

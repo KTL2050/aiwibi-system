@@ -1,5 +1,6 @@
 // supabase/functions/oembed-preview/index.ts
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { findAccountPost } from '../_shared/postpeer.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -133,27 +134,16 @@ Deno.serve(async (req) => {
       if (match) {
         console.log(`[token-audit] CACHE HIT — Instagram thumbnail from cached analytics for account ${accountId}`)
       } else {
-        console.log(`[token-audit] CACHE MISS — calling PostPeer for Instagram thumbnail, account ${accountId}`)
+        console.log(`[token-audit] CACHE MISS — asking PostPeer for this one Instagram post, account ${accountId}`)
         const POSTPEER_KEY = Deno.env.get('POSTPEER_API_KEY')!
-        const analyticsUrl = `https://api.postpeer.dev/v1/analytics?source=platform&accountId=${accountId}&platform=instagram&limit=50`
-        const res = await fetch(analyticsUrl, { headers: { 'x-access-key': POSTPEER_KEY } })
-        const data = await res.json()
-
-        if (!data.success || !data.posts) {
-          console.log('PostPeer analytics failed:', JSON.stringify(data).slice(0, 300))
+        // One call: PostPeer syncs the account's recent posts and returns the
+        // one matching this link (thumbnailUrl, content…), no list needed.
+        const found = await findAccountPost(accountId, url, POSTPEER_KEY)
+        if (!found.success) {
+          console.log('PostPeer sync-external failed:', JSON.stringify(found).slice(0, 300))
           throw new Error('Could not fetch Instagram media from PostPeer')
         }
-
-        // Paid for — share it with the dashboards for the rest of the day.
-        const now = new Date().toISOString()
-        const { error: saveError } = await db.from('analytics_cache').upsert([
-          { cache_key: todayKey, payload: data, fetched_at: now },
-          { cache_key: latestKey, payload: data, fetched_at: now },
-        ], { onConflict: 'cache_key' })
-        if (saveError) console.log('[token-audit] cache SAVE failed:', saveError.message)
-
-        console.log('Available post URLs:', JSON.stringify(data.posts.map((p: any) => p.platforms?.[0]?.platformPostUrl)))
-        match = findPost(data)
+        match = found.post
       }
 
       if (!match) throw new Error('Could not find this post among the connected account\'s recent media')

@@ -1,5 +1,6 @@
 // supabase/functions/postpeer-get-analytics/index.ts
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { fetchAccountPosts, isActiveCreator } from '../_shared/postpeer.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -54,7 +55,7 @@ async function getLastGoodAccountData(supabase: any, account: any) {
 // all-analytics dashboard. Whichever one asks for a given connected
 // account first each day pays the PostPeer token; every other call
 // for that same account that day reuses the cached response.
-async function getAccountAnalytics(supabase: any, account: any, today: string, POSTPEER_KEY: string) {
+async function getAccountAnalytics(supabase: any, account: any, today: string, POSTPEER_KEY: string, active = true) {
   const id = account.postpeer_account_id
   const ACCOUNT_CACHE_KEY = `account:${id}:${today}`
 
@@ -69,6 +70,17 @@ async function getAccountAnalytics(supabase: any, account: any, today: string, P
   if (cachedAccount?.payload && cachedAccount.payload.__pending !== true) {
     console.log(`[token-audit] CACHE HIT — no PostPeer call for account ${id} (${account.platform})`)
     return cachedAccount.payload
+  }
+
+  // No submission in the last 60 days: not refreshed from PostPeer (keeps us
+  // within the monthly credits) — serve the last copy.
+  if (!active) {
+    const { data: latest } = await supabase
+      .from('analytics_cache')
+      .select('payload')
+      .eq('cache_key', `account:${id}:latest`)
+      .maybeSingle()
+    return latest?.payload?.success ? latest.payload : { success: true, posts: [] }
   }
 
   // 2) Atomically CLAIM this account before calling PostPeer so a concurrent
@@ -97,18 +109,8 @@ async function getAccountAnalytics(supabase: any, account: any, today: string, P
     console.log(`[token-audit] CACHE MISS — calling PostPeer for account ${id} (${account.platform})`)
   }
 
-  // 3) Call PostPeer.
-  const url = `https://api.postpeer.dev/v1/analytics?source=platform&accountId=${id}&platform=${account.platform}&limit=50`
-  let data: any
-  try {
-    const res = await fetch(url, {
-      headers: { 'x-access-key': POSTPEER_KEY },
-      signal: AbortSignal.timeout(20000),
-    })
-    data = await res.json()
-  } catch (e) {
-    data = { success: false, error: String(e) }
-  }
+  // 3) Call PostPeer (sync the account's recent posts, then list them).
+  const data: any = await fetchAccountPosts(id, account.platform, POSTPEER_KEY)
 
   // 4) Success: save today's copy AND the rolling "latest" snapshot.
   if (data?.success) {
@@ -260,8 +262,9 @@ Deno.serve(async (req) => {
   let usedStale = false
   let lastUpdated: string | null = null
 
+  const active = await isActiveCreator(db, user.id)
   for (const account of accounts) {
-    const data = await getAccountAnalytics(db, account, today, POSTPEER_KEY)
+    const data = await getAccountAnalytics(db, account, today, POSTPEER_KEY, active)
 
     console.log(`Analytics for ${account.platform}:`, JSON.stringify(data).slice(0, 500))
 
@@ -308,6 +311,35 @@ Deno.serve(async (req) => {
   const postpeerIds = new Set(allPosts.map(p => extractPostId(p.url)))
   const unmatched = [...submittedIds].filter(id => !postpeerIds.has(id))
   if (unmatched.length) console.log('[match] submitted but NOT found in PostPeer data:', JSON.stringify(unmatched))
+
+  // Fallback: submitted videos missing from the current list show their last
+  // saved numbers from the nightly snapshots (no PostPeer credits).
+  const missing = unmatched.filter(Boolean)
+  if (missing.length) {
+    const { data: snaps } = await db
+      .from('post_daily_stats')
+      .select('post_id, platform, url, views, likes, comments, shares, published_at, snapshot_date')
+      .eq('user_id', user.id)
+      .in('post_id', missing)
+      .order('snapshot_date', { ascending: false })
+    const seen = new Set<string>()
+    for (const s of snaps || []) {
+      if (seen.has(s.post_id)) continue
+      seen.add(s.post_id)
+      matchedPosts.push({
+        platform: s.platform,
+        content: null,
+        publishedAt: s.published_at,
+        views: Number(s.views ?? 0),
+        likes: Number(s.likes ?? 0),
+        comments: Number(s.comments ?? 0),
+        shares: Number(s.shares ?? 0),
+        url: s.url,
+        savedOn: s.snapshot_date,   // numbers as last saved, not live
+      })
+    }
+    if (seen.size) console.log(`[match] ${seen.size} videos filled from saved snapshots`)
+  }
 
   // Summary totals for the dashboard cards
   const summary = matchedPosts.reduce((acc, p) => {
