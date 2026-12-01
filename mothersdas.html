@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Aiwibi — My Dashboard</title>
+  <title>Lumio — My Dashboard</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -928,7 +928,7 @@
     const roleEl = document.querySelector('.user-role');
     if (avatarEl) avatarEl.textContent = initial;
     if (nameEl) nameEl.textContent = name;
-    if (roleEl) roleEl.textContent = profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : '';
+    if (roleEl) roleEl.textContent = profile.role === 'mother' ? 'Creator' : profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : '';
 
     const greetingEl = document.querySelector('.topbar-greeting');
     const firstName = name.split(' ')[0];
@@ -1325,15 +1325,16 @@
     }).join('');
   }
 
-  const TIERS = [
-    { name: 'Bronze', min: 0 },
-    { name: 'Silver', min: 500 },
-    { name: 'Gold', min: 750 },
-    { name: 'Platinum', min: 1000 }
-  ];
+  // Same tiers as the Rewards page: her brand + country's, from Settings.
+  const DEFAULT_TIERS = [{ name: 'Bronze', min: 1000 }, { name: 'Silver', min: 2500 }, { name: 'Gold', min: 5000 }];
+  let TIERS = DEFAULT_TIERS;
+  async function loadTierDefs() {
+    const { data } = await supabase.from('tiers').select('name, min_points').order('sort_order', { ascending: true });
+    TIERS = data && data.length ? data.map(t => ({ name: t.name, min: t.min_points })) : DEFAULT_TIERS;
+  }
 
   function currentTier(points) {
-    let tier = TIERS[0];
+    let tier = null;   // below the first tier: no tier yet
     for (const t of TIERS) if (points >= t.min) tier = t;
     return tier;
   }
@@ -1379,11 +1380,12 @@
       ? `<span class="stat-period">${linkCount} video${linkCount === 1 ? '' : 's'} submitted · 100 pts each</span>`
       : `<span class="stat-period">Submit your first link to start earning</span>`;
 
+    await loadTierDefs();
     const tier = currentTier(points);
     const next = nextTier(points);
 
     document.getElementById('dash-points-value').textContent = points;
-    document.getElementById('dash-points-sub').textContent = `AIWIBI Ambassador · ${tier.name} Level`;
+    document.getElementById('dash-points-sub').innerHTML = `<span data-brand-name>${window.lumioBrandName || 'Aiwibi'}</span> Ambassador · ${tier ? `${tier.name} Level` : 'No tier yet'}`;
 
     const progressLabelEl = document.getElementById('dash-progress-label');
     const progressValueEl = document.getElementById('dash-progress-value');

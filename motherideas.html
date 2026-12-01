@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Aiwibi — Idea Assistant</title>
+  <title>Lumio — Idea Assistant</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -766,7 +766,7 @@
             <div class="ia-hero-icon"><i class="ti ti-bulb"></i></div>
             <div class="ia-hero-text">
               <div class="ia-hero-title">Need a video idea?</div>
-              <div class="ia-hero-sub">Answer a few quick questions and get a ready-to-film script for TikTok or Instagram, based on what's trending in baby and mum videos right now.</div>
+              <div class="ia-hero-sub">Answer a few quick questions and get a ready-to-film script for TikTok or Instagram, based on what's trending right now.</div>
             </div>
             <div class="ia-hero-actions">
               <button class="ia-btn ia-btn-primary" id="ia-start"><i class="ti ti-sparkles"></i> Get a video idea</button>
@@ -1075,7 +1075,7 @@
     if (!profile) return
     const name = profile.full_name || profile.email || ''
     document.querySelector('.user-name').textContent = name
-    document.querySelector('.user-role').textContent = 'Mother'
+    document.querySelector('.user-role').textContent = 'Creator'
     document.querySelector('.user-avatar').textContent = (name[0] || 'M').toUpperCase()
   }
 </script>

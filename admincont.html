@@ -579,8 +579,8 @@
       <div class="topbar-left">
         <button class="hamburger" id="hamburger"><i class="ti ti-menu-2"></i></button>
         <div>
-          <div class="topbar-title">Mother Content Overview</div>
-          <div class="topbar-sub">View and manage all mothers' submitted content.</div>
+          <div class="topbar-title">Creator Content Overview</div>
+          <div class="topbar-sub">View and manage all creators' submitted content.</div>
         </div>
       </div>
       <div class="topbar-right">
@@ -610,7 +610,7 @@
           <div class="mothers-search-row">
             <div class="search-input-wrap">
               <i class="ti ti-search"></i>
-              <input type="text" id="mother-search" placeholder="Search mother..." oninput="filterMothers(this.value)"/>
+              <input type="text" id="mother-search" placeholder="Search creator..." oninput="filterMothers(this.value)"/>
             </div>
             <select class="platform-filter" id="platform-filter" onchange="filterMothers(document.getElementById('mother-search').value)">
               <option value="all">All Platforms</option>
@@ -619,11 +619,11 @@
             </select>
           </div>
 
-          <div class="mothers-list-label">All Mothers</div>
+          <div class="mothers-list-label">All Creators</div>
           <div class="mothers-list" id="mothers-list">
             <!-- Populated by JS -->
           </div>
-          <a class="view-all-btn" href="#">View all mothers</a>
+          <a class="view-all-btn" href="#">View all creators</a>
         </div>
 
         <!-- ── RIGHT: Links + Preview ── -->
@@ -764,7 +764,7 @@
     const { data: content, error: contentErr } = await forMothers(supabase
       .from('submitted_content')
       .select('user_id, platform, video_url, caption, thumbnail_url, status, submitted_at'),
-      scope.country === 'all' ? null : profiles.map(p => p.id))
+      scope.country === 'all' && scope.brand === 'all' ? null : profiles.map(p => p.id))
       .order('submitted_at', { ascending: false })
 
     if (contentErr) { console.error('Failed to load submitted content:', contentErr); return }
@@ -776,7 +776,7 @@
     const statsById = {}
     try {
       const { data: analytics } = await supabase.functions.invoke(
-        `postpeer-get-all-analytics?country=${encodeURIComponent(scope.country)}`, { method: 'GET' })
+        `postpeer-get-all-analytics?country=${encodeURIComponent(scope.country)}&brand=${encodeURIComponent(scope.brand)}`, { method: 'GET' })
       ;(analytics?.allPosts || []).forEach(p => { if (p.url) statsById[postId(p.url)] = p })
     } catch (err) {
       console.log('PostPeer enrichment unavailable:', err)
@@ -857,7 +857,7 @@
   function renderMothers(query = '', platform = 'all') {
     const list = document.getElementById('mothers-list')
     if (mothers.length === 0) {
-      list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px;">No mothers found.</div>'
+      list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px;">No creators found.</div>'
       return
     }
 
@@ -901,7 +901,7 @@
     const grid = document.getElementById('mother-videos')
 
     if (!mother) {
-      title.textContent = 'No mother selected'
+      title.textContent = 'No creator selected'
       summary.innerHTML = ''
       grid.innerHTML = ''
       return
@@ -983,7 +983,7 @@
   })
 
   async function init() {
-    document.getElementById('mothers-list').innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px;">Loading mothers...</div>'
+    document.getElementById('mothers-list').innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px;">Loading creators...</div>'
     await loadMothersAndContent()
     renderMothers()
     renderMotherPanel()

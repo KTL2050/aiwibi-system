@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Aiwibi — My Rewards</title>
+  <title>Lumio — My Rewards</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -670,7 +670,7 @@
         <button class="hamburger" id="hamburger"><i class="ti ti-menu-2"></i></button>
         <div>
           <div class="topbar-title">My Rewards <span>🎁</span></div>
-          <div class="topbar-sub">Earn points, unlock rewards, and grow with Aiwibi!</div>
+          <div class="topbar-sub">Earn points, unlock rewards, and grow with <span data-brand-name>Aiwibi</span>!</div>
         </div>
       </div>
       <div class="topbar-right">
@@ -879,7 +879,7 @@
     const roleEl = document.querySelector('.user-role');
     if (avatarEl) avatarEl.textContent = initial;
     if (nameEl) nameEl.textContent = name;
-    if (roleEl) roleEl.textContent = profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : '';
+    if (roleEl) roleEl.textContent = profile.role === 'mother' ? 'Creator' : profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : '';
   }
 
   function escapeHtml(str) {
@@ -922,7 +922,7 @@
   }
 
   function currentTier(points) {
-    let tier = TIERS[0];
+    let tier = null;   // below the first tier: no tier yet
     for (const t of TIERS) if (points >= t.min) tier = t;
     return tier;
   }
@@ -963,7 +963,7 @@
     const tier = currentTier(points);
     const next = nextTier(points);
 
-    document.getElementById('progress-tier-name').textContent = `${tier.name} Ambassador`;
+    document.getElementById('progress-tier-name').textContent = tier ? `${tier.name} Ambassador` : 'No tier yet';
     document.getElementById('progress-pts-text').textContent = next ? `${points} / ${next.min} pts` : `${points} pts`;
     document.getElementById('progress-fill').style.width = next
       ? `${Math.min(100, Math.round((points / next.min) * 100))}%`
@@ -982,7 +982,7 @@
       if (!statusEl || !tagEl || !cardEl) return;
 
       const isAchieved = points >= t.min;
-      const isCurrent = tier.key === t.key;
+      const isCurrent = tier?.key === t.key;
 
       if (rangeEl) {
         const next = TIERS[i + 1];

@@ -2,14 +2,15 @@
 //
 // Superadmin-only management of admin accounts (Settings → Team).
 //
-//   POST { action: 'invite',      email, country, full_name? }
+//   POST { action: 'invite',      email, country, brand, full_name? }
 //        → new person: creates the account and emails them the invitation;
-//          they open it, set a password, and are an admin of that country.
-//          If the email can't be sent, returns a one-time link instead
-//          (send it yourself).
+//          they open it, set a password, and are an admin of that brand and
+//          country. If the email can't be sent, returns a one-time link
+//          instead (send it yourself).
 //        → existing account (e.g. signed up as a mother): made an admin of
-//          that country straight away.
+//          that brand and country straight away.
 //   POST { action: 'set_country', userId, country }  → move an admin
+//   POST { action: 'set_brand',   userId, brand }    → move an admin to another brand
 //   POST { action: 'revoke',      userId }           → admin back to a normal account
 //
 // Only a signed-in superadmin may call it. The secret key never leaves the server.
@@ -31,6 +32,13 @@ function json(body: unknown, status = 200) {
 
 const COUNTRIES = ['uganda', 'kenya']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// A brand key is valid if it is in the brands table.
+async function isBrand(db: any, brand: string) {
+  if (!brand) return false
+  const { data } = await db.from('brands').select('key').eq('key', brand).maybeSingle()
+  return !!data
+}
 
 // Where the invite link lands: the app's own set-password page, on the site
 // the superadmin is using (live site or local testing only).
@@ -71,18 +79,20 @@ Deno.serve(async (req) => {
   if (action === 'invite') {
     const email = String(body.email || '').trim().toLowerCase()
     const country = String(body.country || '').toLowerCase()
+    const brand = String(body.brand || '').toLowerCase()
     const fullName = String(body.full_name || '').trim() || null
     if (!EMAIL_RE.test(email)) return json({ error: 'Please enter a valid email address.' }, 400)
     if (!COUNTRIES.includes(country)) return json({ error: 'Please choose Uganda or Kenya.' }, 400)
+    if (!(await isBrand(db, brand))) return json({ error: 'Please choose a brand.' }, 400)
 
     // Already has an account? Promote it.
     const { data: existing } = await db.from('profiles')
       .select('id, role').ilike('email', email).maybeSingle()
     if (existing) {
       if (existing.role === 'superadmin') return json({ error: 'That person is the superadmin.' }, 400)
-      const { error } = await db.from('profiles').update({ role: 'admin', country }).eq('id', existing.id)
+      const { error } = await db.from('profiles').update({ role: 'admin', country, brand }).eq('id', existing.id)
       if (error) { console.log('[manage-admins] promote failed', error.message); return json({ error: 'Could not update that account.' }, 500) }
-      console.log(`[manage-admins] ${user.id} promoted ${existing.id} to admin (${country})`)
+      console.log(`[manage-admins] ${user.id} promoted ${existing.id} to admin (${brand}, ${country})`)
       return json({ status: 'promoted', userId: existing.id })
     }
 
@@ -116,25 +126,25 @@ Deno.serve(async (req) => {
     }
 
     // Make sure the profile exists (signup trigger may already have made it),
-    // then make it an admin of the chosen country.
+    // then make it an admin of the chosen brand and country.
     await db.from('profiles')
       .upsert({ id: newId, email, full_name: fullName }, { onConflict: 'id', ignoreDuplicates: true })
     const { error: roleError } = await db.from('profiles')
-      .update({ role: 'admin', country, ...(fullName ? { full_name: fullName } : {}) })
+      .update({ role: 'admin', country, brand, ...(fullName ? { full_name: fullName } : {}) })
       .eq('id', newId)
     if (roleError) {
       console.log('[manage-admins] could not set admin role', roleError.message)
       return json({ error: 'Account created, but could not make it an admin: ' + roleError.message }, 500)
     }
 
-    console.log(`[manage-admins] ${user.id} invited ${newId} as admin (${country})${fallbackLink ? ' — link fallback' : ' — emailed'}`)
+    console.log(`[manage-admins] ${user.id} invited ${newId} as admin (${brand}, ${country})${fallbackLink ? ' — link fallback' : ' — emailed'}`)
     return fallbackLink
       ? json({ status: 'invited', userId: newId, link: fallbackLink })
       : json({ status: 'emailed', userId: newId, email })
   }
 
-  // ── change an admin's country / revoke admin access ───────────────────
-  if (action === 'set_country' || action === 'revoke') {
+  // ── change an admin's country or brand / revoke admin access ──────────
+  if (action === 'set_country' || action === 'set_brand' || action === 'revoke') {
     const targetId = String(body.userId || '')
     if (!targetId) return json({ error: 'Missing account.' }, 400)
     if (targetId === user.id) return json({ error: 'You cannot change your own access here.' }, 400)
@@ -148,6 +158,15 @@ Deno.serve(async (req) => {
       const { error } = await db.from('profiles').update({ country }).eq('id', targetId)
       if (error) return json({ error: 'Could not change the country.' }, 500)
       console.log(`[manage-admins] ${user.id} moved admin ${targetId} to ${country}`)
+      return json({ status: 'updated' })
+    }
+
+    if (action === 'set_brand') {
+      const brand = String(body.brand || '').toLowerCase()
+      if (!(await isBrand(db, brand))) return json({ error: 'Please choose a brand.' }, 400)
+      const { error } = await db.from('profiles').update({ brand }).eq('id', targetId)
+      if (error) return json({ error: 'Could not change the brand.' }, 500)
+      console.log(`[manage-admins] ${user.id} moved admin ${targetId} to brand ${brand}`)
       return json({ status: 'updated' })
     }
 

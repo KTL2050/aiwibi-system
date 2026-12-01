@@ -501,7 +501,7 @@
         <button class="hamburger" id="hamburger"><i class="ti ti-menu-2"></i></button>
         <div class="topbar-left">
           <div class="topbar-greeting">Welcome back, Admin! 👋</div>
-          <div class="topbar-sub">Here's what's happening across the AIWIBI community</div>
+          <div class="topbar-sub">Here's what's happening across <span id="brand-scope-label">the Lumio community</span></div>
         </div>
       </div>
       <div class="topbar-right">
@@ -512,6 +512,10 @@
             <option value="uganda">🇺🇬 Uganda</option>
             <option value="kenya">🇰🇪 Kenya</option>
           </select>
+        </div>
+        <div class="date-chip" id="brand-chip" style="display:none;">
+          <i class="ti ti-building-store" style="font-size:13px"></i>
+          <select id="brand-filter"></select>
         </div>
         <div class="date-chip"><i class="ti ti-calendar" style="font-size:13px"></i> <span id="current-date-label">Loading...</span></div>
         <div class="icon-btn" id="notif-bell"><i class="ti ti-bell"></i></div>
@@ -539,7 +543,7 @@
         <div class="stats-row">
           <div class="stat-card stat-card--5">
             <div class="stat-icon-badge"><i class="ti ti-users"></i></div>
-            <div class="stat-label">Total Mothers</div>
+            <div class="stat-label">Total Creators</div>
             <div class="stat-value">–</div>
             <span class="stat-period" id="stat-mothers-period">Loading...</span>
           </div>
@@ -633,7 +637,7 @@
       <!-- Top Performing Mothers -->
       <div class="panel" style="margin-bottom:16px;">
         <div class="panel-header">
-          <div class="panel-title">Top Performing Mothers</div>
+          <div class="panel-title">Top Performing Creators</div>
           <a class="panel-action" href="#">View all</a>
         </div>
         <div class="mothers-table-wrap">
@@ -641,7 +645,7 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Mother</th>
+                <th>Creator</th>
                 <th>Views</th>
                 <th>Engagements</th>
                 <th>Links</th>
@@ -650,7 +654,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Loading top mothers...</td></tr>
+              <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Loading top creators...</td></tr>
             </tbody>
           </table>
         </div>
@@ -667,7 +671,7 @@
             <tr>
               <th>#</th>
               <th>Video</th>
-              <th>Mother</th>
+              <th>Creator</th>
               <th>Status</th>
               <th>Submitted</th>
             </tr>
@@ -724,7 +728,8 @@
 
   let adminHomeCountry = null;
   let activeCountryFilter = 'all';
-  let motherCountryMap = new Map();
+  let activeBrandFilter = 'all';
+  let motherCountryMap = new Map();   // mother id → { country, brand }
 
   document.getElementById('logout-link').addEventListener('click', async (e) => {
     e.preventDefault()
@@ -746,7 +751,7 @@
 
     const { data: profile, error } = await supabase
       .from('profiles')
-      .select('full_name, email, role, country')
+      .select('full_name, email, role, country, brand')
       .eq('id', session.user.id)
       .single();
 
@@ -774,6 +779,51 @@
     if (greetingEl) greetingEl.textContent = `Welcome back, ${firstName}! 👋`;
 
     setupCountryScope(profile.role, profile.country || null);
+    await setupBrandScope(profile.role, profile.brand || null);
+  }
+
+  // Brand filter: superadmin picks (same saved choice as the other admin
+  // pages); an admin is locked to their own brand.
+  async function setupBrandScope(role, ownBrand) {
+    const chip = document.getElementById('brand-chip');
+    const select = document.getElementById('brand-filter');
+    if (!chip || !select) return;
+    const { data: brands } = await supabase.from('brands').select('key, name').order('sort_order');
+    const list = brands || [];
+
+    const nameOf = key => list.find(b => b.key === key)?.name || null;
+
+    if (role !== 'superadmin') {
+      activeBrandFilter = ownBrand || 'none';
+      const name = nameOf(ownBrand) || 'No brand assigned';
+      select.innerHTML = `<option value="${activeBrandFilter}">${name}</option>`;
+      select.disabled = true;
+      chip.style.display = 'flex';
+      setBrandScopeLabel(nameOf(ownBrand));
+      return;
+    }
+
+    select.innerHTML = '<option value="all">All brands</option>'
+      + list.map(b => `<option value="${b.key}">${b.name}</option>`).join('');
+    const saved = localStorage.getItem('lumio_admin_brand_filter');
+    activeBrandFilter = saved === 'all' || list.some(b => b.key === saved) ? saved : 'all';
+    select.value = activeBrandFilter;
+    chip.style.display = 'flex';
+    setBrandScopeLabel(nameOf(activeBrandFilter));
+
+    select.addEventListener('change', () => {
+      activeBrandFilter = select.value;
+      localStorage.setItem('lumio_admin_brand_filter', activeBrandFilter);
+      setBrandScopeLabel(nameOf(activeBrandFilter));
+      // Sidebar logo follows the selected brand (own brand for "All brands").
+      import('./lumio-sidebar.js').then(m => m.applyBrand(supabase, activeBrandFilter === 'all' ? ownBrand : activeBrandFilter));
+      reloadAllData();
+    });
+  }
+
+  function setBrandScopeLabel(name) {
+    const el = document.getElementById('brand-scope-label');
+    if (el) el.textContent = name ? `the ${name} community` : 'all brands';
   }
 
   function setupCountryScope(role, ownCountry) {
@@ -819,17 +869,18 @@
   async function loadMotherCountryMap() {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, country')
+      .select('id, country, brand')
       .eq('role', 'mother');
     if (error) { console.error('Failed to load mother country map:', error); return; }
-    motherCountryMap = new Map((data || []).map(p => [p.id, p.country || null]));
+    motherCountryMap = new Map((data || []).map(p => [p.id, { country: p.country || null, brand: p.brand || null }]));
   }
 
   async function getCountryFilteredMotherIds() {
-    if (activeCountryFilter === 'all') return null;
+    if (activeCountryFilter === 'all' && activeBrandFilter === 'all') return null;
     if (motherCountryMap.size === 0) await loadMotherCountryMap();
     return [...motherCountryMap.entries()]
-      .filter(([, country]) => country === activeCountryFilter)
+      .filter(([, m]) => (activeCountryFilter === 'all' || m.country === activeCountryFilter)
+                      && (activeBrandFilter === 'all' || m.brand === activeBrandFilter))
       .map(([id]) => id);
   }
 
@@ -857,7 +908,7 @@
       if (!session) { console.log('No session'); return; }
 
       const { data, error } = await supabase.functions.invoke(
-        `postpeer-get-all-analytics?country=${encodeURIComponent(activeCountryFilter)}`,
+        `postpeer-get-all-analytics?country=${encodeURIComponent(activeCountryFilter)}&brand=${encodeURIComponent(activeBrandFilter)}`,
         { method: 'GET' }
       );
       if (error) { console.error('Admin analytics error:', error); return; }
@@ -877,7 +928,7 @@
         renderPerfChart();
         renderDonut();
         const mothersTableBody = document.querySelector('.mothers-table tbody');
-        if (mothersTableBody) mothersTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">No mothers found for this country yet.</td></tr>';
+        if (mothersTableBody) mothersTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">No creators found for this selection yet.</td></tr>';
         return;
       }
 
@@ -1204,7 +1255,7 @@
     const cards = top.map(({ post, sub }) => {
       const person = personById[sub.user_id] || {};
       return {
-        name: person.full_name || person.email || 'Mother',
+        name: person.full_name || person.email || 'Creator',
         country: person.country,
         platform: sub.platform || post.platform,
         url: isCanonicalUrl(post.url) ? post.url : sub.video_url, // full link → TikTok can auto-play
@@ -1241,6 +1292,7 @@
 
     let query = supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'mother');
     if (activeCountryFilter !== 'all') query = query.eq('country', activeCountryFilter);
+    if (activeBrandFilter !== 'all') query = query.eq('brand', activeBrandFilter);
 
     const { count, error } = await query;
     if (error) { console.error('Failed to load mothers count:', error); return; }
@@ -1365,7 +1417,7 @@
     tbody.querySelectorAll('tr[data-rc]').forEach(tr => tr.addEventListener('click', () => {
       const { row, post } = items[Number(tr.dataset.rc)];
       const profile = profileMap[row.user_id] || {};
-      const name = profile.full_name || profile.email || 'Mother';
+      const name = profile.full_name || profile.email || 'Creator';
       document.getElementById('rc-modal-title').textContent = name;
       const open = document.getElementById('rc-modal-open');
       open.href = row.video_url;

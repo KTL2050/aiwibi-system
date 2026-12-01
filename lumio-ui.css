@@ -1,0 +1,133 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   LUMIO — CLEAR UI (v2)
+   Clarity first: neutrals do the work, one accent, one card style, one type
+   scale, data before decoration. Applies only to pages whose <body> has the
+   class "ui2", so pages move over one at a time.
+
+   Install: load LAST in <head> (after lumio-tracker.css), and add class="ui2"
+   to <body>. Remove both to go back to the previous look.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body.ui2{
+  --ui-ink:#1f1720;      /* headings, numbers */
+  --ui-text:#3d3440;     /* body */
+  --ui-muted:#7b7180;    /* labels, meta */
+  --ui-faint:#a59ca8;    /* axis, placeholders */
+  --ui-line:#ece9ee;     /* borders, dividers */
+  --ui-bg:#f8f7f9;       /* page */
+  --ui-card:#ffffff;
+  --ui-hover:#f3f1f4;
+  --ui-accent:#035B5B;   /* Lumio teal: selected states, chart */
+  --ui-accent-soft:#e6f0ef;
+  --ui-spark:#FB3A3E;    /* Lumio coral: notification dot only */
+  background:var(--ui-bg) !important;
+  color:var(--ui-text);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ── Sidebar: light and quiet ─────────────────────────────────────────── */
+body.ui2 .sidebar{background:var(--ui-card) !important;border-right:1px solid var(--ui-line);}
+body.ui2 .sidebar .sidebar-logo{padding:18px 16px 14px;border-bottom:none;}
+body.ui2 .sidebar .sidebar-logo-badge{background:transparent;box-shadow:none;padding:0;}
+body.ui2 .sidebar .nav-item{color:var(--ui-text);font-weight:500;border-radius:8px;padding:8px 10px;margin:0 0 2px;}
+body.ui2 .sidebar .nav-item i{color:var(--ui-muted);}
+body.ui2 .sidebar .nav-item:hover{background:var(--ui-hover);color:var(--ui-ink);}
+body.ui2 .sidebar .nav-item.active{background:var(--ui-accent-soft);color:var(--ui-accent);font-weight:600;}
+body.ui2 .sidebar .nav-item.active i{color:var(--ui-accent);}
+body.ui2 .sidebar .nav-item.nav-item-soon::after{background:var(--ui-hover);color:var(--ui-muted);}
+body.ui2 .sidebar .nav-item .badge{background:transparent;color:var(--ui-ink);font-size:11.5px;padding:0;}
+body.ui2 .sidebar .sidebar-bottom{border-top:1px solid var(--ui-line);}
+body.ui2 .sidebar .user-pill{background:transparent;}
+body.ui2 .sidebar .user-pill:hover{background:var(--ui-hover);}
+body.ui2 .sidebar .user-avatar{background:#efe9f0;color:var(--ui-ink);}
+body.ui2 .sidebar .user-name{color:var(--ui-ink);}
+body.ui2 .sidebar .user-role{color:var(--ui-muted);}
+body.ui2 .sidebar .admin-badge{background:var(--ui-hover);color:var(--ui-muted);}
+body.ui2 .sidebar .sb-chev{color:var(--ui-faint);}
+body.ui2 .sidebar #logout-link{color:#b42318 !important;}
+
+/* ── Header: one slim bar, no second breadcrumb bar ───────────────────── */
+body.ui2 .crumb-bar{display:none;}
+body.ui2 .topbar{background:transparent;border-bottom:none;box-shadow:none;padding:24px 32px 8px;height:auto;}
+body.ui2 .topbar-greeting{font-size:22px;font-weight:600;color:var(--ui-ink);letter-spacing:-.2px;}
+body.ui2 .topbar-sub{color:var(--ui-muted);font-size:14px;margin-top:2px;}
+body.ui2 .topbar-right{gap:8px;}
+body.ui2 .topbar-right .date-chip{background:var(--ui-card);border:1px solid var(--ui-line);color:var(--ui-text);border-radius:8px;font-weight:500;}
+body.ui2 .topbar-right .date-chip i{color:var(--ui-muted);}
+body.ui2 .topbar-right .date-chip select{color:var(--ui-text);font-weight:500;}
+body.ui2 .topbar-right .date-chip:not([id]){display:none;}          /* today's date: not needed */
+body.ui2 #topbar-logout-btn{display:none !important;}               /* logout lives in the profile menu */
+body.ui2 #notif-bell{background:var(--ui-card);border:1px solid var(--ui-line);border-radius:8px;color:var(--ui-text);}
+body.ui2 #notif-bell .ln-badge{background:var(--ui-spark);}
+
+/* ── Content grid ─────────────────────────────────────────────────────── */
+body.ui2 .content{padding:16px 32px 48px;}
+body.ui2 .row-top{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;}
+body.ui2 .row-top .stats-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}
+body.ui2 .grid-2-equal{gap:16px;}
+
+/* ── Cards: one style everywhere ──────────────────────────────────────── */
+body.ui2 .panel,
+body.ui2 .stat-card{background:var(--ui-card);border:1px solid var(--ui-line);border-radius:12px;box-shadow:none;}
+body.ui2 .stat-card:hover{transform:none;box-shadow:none;}
+body.ui2 .panel-header{padding:16px 20px 8px;}
+body.ui2 .panel-title{font-size:15px;font-weight:600;color:var(--ui-ink);}
+body.ui2 .panel-title::before{display:none;}
+body.ui2 .panel-action{color:var(--ui-accent);font-weight:500;font-size:13px;}
+
+/* ── Key numbers ──────────────────────────────────────────────────────── */
+body.ui2 .stat-card{padding:18px 20px;}
+body.ui2 .stat-icon-badge{display:none;}
+body.ui2 .stat-label{color:var(--ui-muted);font-size:13px;font-weight:500;margin:0;}
+body.ui2 .stat-value{font-size:28px;font-weight:600;color:var(--ui-ink);letter-spacing:-.5px;margin:6px 0 4px;}
+body.ui2 .stat-period{color:var(--ui-faint);font-size:12px;margin:0;}
+
+/* ── Chart controls: segmented, quiet ─────────────────────────────────── */
+body.ui2 .platform-toggle,
+body.ui2 .chart-tabs{background:var(--ui-hover);border-radius:8px;padding:3px;gap:0;display:inline-flex;}
+body.ui2 .chart-tabs{margin:0 20px 8px;}
+body.ui2 .platform-toggle-btn,
+body.ui2 .chart-tab{background:transparent;border:0;color:var(--ui-muted);font-weight:500;border-radius:6px;padding:4px 10px;box-shadow:none;}
+body.ui2 .platform-toggle-btn.active,
+body.ui2 .chart-tab.active{background:var(--ui-card);color:var(--ui-ink);box-shadow:0 1px 2px rgba(31,23,32,.08);}
+body.ui2 .chart-wrap{padding:0 20px 16px;height:260px;}
+
+/* ── Engagement breakdown: bars instead of a big donut ────────────────── */
+body.ui2 .donut-outer{display:none;}
+body.ui2 .platform-legend{padding:4px 20px 8px;}
+body.ui2 .eb-total{font-size:13px;color:var(--ui-muted);margin-bottom:16px;}
+body.ui2 .eb-total b{display:block;font-size:22px;font-weight:600;color:var(--ui-ink);}
+body.ui2 .eb-row{margin-bottom:14px;}
+body.ui2 .eb-row .t{display:flex;justify-content:space-between;font-weight:500;color:var(--ui-ink);margin-bottom:6px;font-size:13.5px;}
+body.ui2 .eb-row .t span:last-child{color:var(--ui-muted);}
+body.ui2 .eb-bar{height:8px;background:var(--ui-hover);border-radius:4px;overflow:hidden;}
+body.ui2 .eb-bar>div{height:100%;background:var(--ui-accent);border-radius:4px;}
+
+/* ── Tables ───────────────────────────────────────────────────────────── */
+body.ui2 .mothers-table th,
+body.ui2 .content-table th{background:transparent;color:var(--ui-muted);font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--ui-line);padding:8px 20px;}
+body.ui2 .mothers-table td,
+body.ui2 .content-table td{border-bottom:1px solid var(--ui-line);padding:11px 20px;color:var(--ui-text);}
+body.ui2 .mothers-table tr:hover td,
+body.ui2 .content-table tr:hover td{background:#fbfafc;}
+body.ui2 .mother-avatar,
+body.ui2 .mother-mini-avatar{background:#efe9f0 !important;color:var(--ui-ink) !important;}
+body.ui2 .mother-name,
+body.ui2 .mother-mini-name{color:var(--ui-ink);font-weight:500;}
+body.ui2 .rank-num{color:var(--ui-faint);font-weight:500;}
+body.ui2 .score-pill{background:var(--ui-hover) !important;color:var(--ui-ink) !important;font-weight:500;}
+body.ui2 .metric-val{color:var(--ui-ink);}
+
+/* ── Phones ───────────────────────────────────────────────────────────── */
+@media (max-width:900px){
+  body.ui2 .topbar{padding:14px 12px 4px;flex-wrap:wrap;gap:10px;}
+  body.ui2 .topbar-greeting{font-size:18px;}
+  body.ui2 .topbar-right{width:100%;flex-wrap:wrap;}
+  body.ui2 .topbar-right .date-chip{flex:1 1 auto;}
+  body.ui2 .chart-wrap{height:220px;}
+  body.ui2 .content{padding:12px 10px 78px;}
+  body.ui2 .row-top{grid-template-columns:1fr;}
+  body.ui2 .row-top .stats-row{grid-template-columns:1fr 1fr;display:grid;overflow:visible;}
+  body.ui2 .row-top .stats-row .stat-card{min-width:0;flex:none;}
+  body.ui2 .stat-value{font-size:22px;}
+}

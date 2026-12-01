@@ -347,7 +347,7 @@
         <button class="hamburger" id="hamburger"><i class="ti ti-menu-2"></i></button>
         <div>
           <div class="topbar-title">Reports <span>📊</span></div>
-          <div class="topbar-sub">Performance by platform, top mothers and top videos.</div>
+          <div class="topbar-sub">Performance by platform, top creators and top videos.</div>
         </div>
       </div>
       <div class="topbar-right">
@@ -398,10 +398,10 @@
         <div class="filter-field">
           <label>Show</label>
           <select id="top-select">
-            <option value="5" selected>Top 5 mothers</option>
-            <option value="10">Top 10 mothers</option>
-            <option value="15">Top 15 mothers</option>
-            <option value="all">All mothers</option>
+            <option value="5" selected>Top 5 creators</option>
+            <option value="10">Top 10 creators</option>
+            <option value="15">Top 15 creators</option>
+            <option value="all">All creators</option>
           </select>
         </div>
         <button class="filter-search-btn" id="filter-search-btn"><i class="ti ti-search"></i> Search</button>
@@ -431,11 +431,11 @@
       <!-- Top 5 mothers -->
       <div class="panel">
         <div class="panel-header">
-          <div class="panel-title" id="table-title">Top 5 Performing Mothers</div>
+          <div class="panel-title" id="table-title">Top 5 Performing Creators</div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr id="table-head"><th>Rank</th><th>Mother</th><th>Views</th><th>Top Video</th></tr></thead>
+            <thead><tr id="table-head"><th>Rank</th><th>Creator</th><th>Views</th><th>Top Video</th></tr></thead>
             <tbody id="top-mothers-tbody">
               <tr><td colspan="4" class="empty-note">Loading...</td></tr>
             </tbody>
@@ -704,8 +704,8 @@
     // The payload is identical for every date range and platform (all filtering
     // below is client-side), so fetch it once per session rather than on every
     // Search or dropdown change.
-    const { country } = await reportCountry();
-    const cacheKey = `pp:reportAnalytics:${country}`; // one saved copy per country
+    const { country, brand } = await reportCountry();
+    const cacheKey = `pp:reportAnalytics:${country}:${brand}`; // one saved copy per country and brand
     let analyticsData = null;
     try {
       const raw = sessionStorage.getItem(cacheKey);
@@ -717,7 +717,7 @@
 
     if (!analyticsData) {
       const res = await supabase.functions.invoke(
-        `postpeer-get-all-analytics?country=${encodeURIComponent(country)}`, { method: 'GET' });
+        `postpeer-get-all-analytics?country=${encodeURIComponent(country)}&brand=${encodeURIComponent(brand)}`, { method: 'GET' });
       if (res.error) console.error('Failed to load analytics:', res.error);
       analyticsData = res.data;
       try {
@@ -779,7 +779,7 @@
   }
   function rankingTitle() {
     const limit = topLimit();
-    return limit === Infinity ? 'All Mothers' : `Top ${limit} Performing Mothers`;
+    return limit === Infinity ? 'All Creators' : `Top ${limit} Performing Creators`;
   }
 
   function renderForCurrentPlatform() {
@@ -1047,7 +1047,7 @@
     const subtitle = rptSubtitle(platformLabel, from, to);
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'Aiwibi Mothers Community';
+    wb.creator = 'Lumio';
     wb.created = new Date();
 
     /* ── Sheet 1: Summary ── */
@@ -1080,12 +1080,12 @@
     }
 
     const s1Total = s1.getRow(r + 1);
-    s1Total.getCell(1).value = 'Mothers ranked';
+    s1Total.getCell(1).value = 'Creators ranked';
     s1Total.getCell(2).value = rankedMothers.length;
     s1Total.eachCell(c => { c.font = { name: 'Calibri', size: 11, bold: true, color: { argb: RPT.navy } }; });
 
     /* ── Sheet 2: Top Mothers ── */
-    const s2 = wb.addWorksheet('Top Mothers', {
+    const s2 = wb.addWorksheet('Top Creators', {
       views: [{ state: 'frozen', ySplit: 4 }],
       pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
     });
@@ -1094,7 +1094,7 @@
       { width: 12 }, { width: 15 }, { width: 46 }, { width: 17 }
     ];
     rptTitleBlock(s2, 'G', `Aiwibi — ${rankingTitle()}`, subtitle);
-    rptHeaderRow(s2, ['Rank', 'Mother', 'Email', 'Views', 'Engagements', 'Top Video', 'Top Video Views']);
+    rptHeaderRow(s2, ['Rank', 'Creator', 'Email', 'Views', 'Engagements', 'Top Video', 'Top Video Views']);
 
     let r2 = 5;
     if (rankedMothers.length === 0) {
@@ -1247,7 +1247,7 @@
     doc.autoTable({
       ...tableBase,
       startY: y + 4,
-      head: [['#', 'Mother', 'Views', 'Engagements', 'Top Video Views']],
+      head: [['#', 'Creator', 'Views', 'Engagements', 'Top Video Views']],
       body: rankedMothers.length
         ? rankedMothers.map(m => [
             m.rank, m.name,
@@ -1273,7 +1273,7 @@
       doc.line(M, pageH - 14, pageW - M, pageH - 14);
       doc.setFontSize(8);
       doc.setTextColor(120);
-      doc.text('Aiwibi Mothers Community', M, pageH - 9);
+      doc.text('Lumio', M, pageH - 9);
       doc.text(`Page ${p} of ${pageCount}`, pageW - M, pageH - 9, { align: 'right' });
     }
 

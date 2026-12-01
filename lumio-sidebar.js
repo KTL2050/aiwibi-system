@@ -5,6 +5,7 @@
      · Profile menu: tapping the name pill shows / hides Logout.
      · Mother: a points card with her balance and tier (same sums as Rewards).
      · Admin: a red count on Rewards for redemptions not yet delivered.
+     · Brand: the person's brand logo and name (see applyBrand).
 
    Each page passes in the Supabase client it already has, so no keys live here:
 
@@ -90,6 +91,27 @@ async function loadAdminPending(supabase) {
   badge.title = pending + ' redemption' + (pending === 1 ? '' : 's') + ' waiting for delivery';
 }
 
+// The person's brand: its logo in the sidebar and its name wherever a page
+// marks it with data-brand-name. Pages that write the name later read
+// window.lumioBrandName.
+export async function applyBrand(supabase, brandKey) {
+  if (!brandKey) return;
+  const { data: brand } = await supabase
+    .from('brands')
+    .select('name, logo_url')
+    .eq('key', brandKey)
+    .maybeSingle();
+  if (!brand) return;
+  window.lumioBrandName = brand.name;
+  document.querySelectorAll('[data-brand-name]').forEach(el => { el.textContent = brand.name; });
+  if (brand.logo_url) {
+    document.querySelectorAll('.sidebar .sidebar-logo-img').forEach(img => {
+      img.src = brand.logo_url;
+      img.alt = brand.name;
+    });
+  }
+}
+
 export async function initSidebar(supabase) {
   setupProfileMenu();
 
@@ -97,12 +119,21 @@ export async function initSidebar(supabase) {
   if (!session) return;
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, brand')
     .eq('id', session.user.id)
     .maybeSingle();
   const role = profile && profile.role;
 
   try {
+    // The superadmin sees the logo of the brand they've selected on the admin
+    // pages (their own brand when "All brands" is selected).
+    let brandKey = profile && profile.brand;
+    if (role === 'superadmin') {
+      let picked = null;
+      try { picked = localStorage.getItem('lumio_admin_brand_filter'); } catch {}
+      if (picked && picked !== 'all') brandKey = picked;
+    }
+    await applyBrand(supabase, brandKey);
     if (role === 'mother') await loadMotherPoints(supabase, session.user.id);
     else if (role === 'admin' || role === 'superadmin') await loadAdminPending(supabase);
   } catch (e) {

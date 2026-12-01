@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
 
   const { data: callerProfile } = await supabase
     .from('profiles')
-    .select('role, country')
+    .select('role, country, brand')
     .eq('id', user.id)
     .maybeSingle()
 
@@ -299,10 +299,19 @@ Deno.serve(async (req) => {
   const requestedCountry = (reqUrl.searchParams.get('country') || 'all').toLowerCase()
   const effectiveCountry = callerProfile.country || requestedCountry
 
+  // ── Brand scoping ────────────────────────────────────────────────
+  // An admin is ALWAYS locked to their own brand (server-side, can't be
+  // bypassed from the URL); the superadmin may request 'all' or one brand.
+  const requestedBrand = (reqUrl.searchParams.get('brand') || 'all').toLowerCase()
+  const effectiveBrand = callerProfile.role === 'superadmin'
+    ? requestedBrand
+    : (callerProfile.brand || 'none')
+
   const emptyBody = {
     mothers: [], allPosts: [], summary: emptySummary(),
-    country: effectiveCountry, stale: false, lastUpdated: null,
+    country: effectiveCountry, brand: effectiveBrand, stale: false, lastUpdated: null,
   }
+  if (effectiveBrand === 'none') return jsonResponse(emptyBody)
 
   const { data: accountsRaw, error: accountsError } = await supabase
     .from('social_accounts')
@@ -313,12 +322,11 @@ Deno.serve(async (req) => {
   }
 
   let accounts = accountsRaw
-  if (effectiveCountry !== 'all') {
-    const { data: countryMothers } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('role', 'mother')
-      .eq('country', effectiveCountry)
+  if (effectiveCountry !== 'all' || effectiveBrand !== 'all') {
+    let q = supabase.from('profiles').select('id').eq('role', 'mother')
+    if (effectiveCountry !== 'all') q = q.eq('country', effectiveCountry)
+    if (effectiveBrand !== 'all') q = q.eq('brand', effectiveBrand)
+    const { data: countryMothers } = await q
     const allowedIds = new Set((countryMothers || []).map((p: any) => p.id))
     accounts = accountsRaw.filter((a: any) => allowedIds.has(a.user_id))
   }
@@ -328,7 +336,8 @@ Deno.serve(async (req) => {
   }
 
   const today = new Date().toISOString().split('T')[0]
-  const CACHE_KEY = `admin:all:${effectiveCountry}:${today}`
+  // Brand is part of the key, so one brand's numbers are never served to another.
+  const CACHE_KEY = `admin:all:${effectiveCountry}:${effectiveBrand}:${today}`
 
   // Today's fresh result already built? Serve it.
   const { data: cached } = await db
@@ -471,7 +480,7 @@ Deno.serve(async (req) => {
   console.log('Admin analytics summary:', JSON.stringify(summary), 'country:', effectiveCountry,
     `stale: ${usedStale}`, `total ${Date.now() - t0}ms`)
 
-  const responseBody = { mothers, allPosts, summary, country: effectiveCountry, stale: usedStale, lastUpdated }
+  const responseBody = { mothers, allPosts, summary, country: effectiveCountry, brand: effectiveBrand, stale: usedStale, lastUpdated }
 
   // Only cache genuinely fresh results as "today's". Stale results are
   // never locked in, so live numbers come back right after renewal.

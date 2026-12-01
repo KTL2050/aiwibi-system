@@ -853,7 +853,7 @@
     const roleEl = document.querySelector('.user-role')
     if (avatarEl) avatarEl.textContent = initial
     if (nameEl) nameEl.textContent = name
-    if (roleEl) roleEl.textContent = profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : ''
+    if (roleEl) roleEl.textContent = profile.role === 'mother' ? 'Creator' : profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : ''
   }
 
   let postpeerPostsByUrl = {}
