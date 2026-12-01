@@ -220,5 +220,9 @@ body.lt-blue .card{border-radius:12px;}
   .sidebar{z-index:200 !important;}
   .sidebar-overlay{z-index:199 !important;}
   .topbar{flex-wrap:wrap;height:auto !important;row-gap:8px;padding-top:10px !important;padding-bottom:10px !important;overflow:visible !important;}
-  .topbar-right{flex-wrap:wrap;max-width:100%;}
+  /* pickers + bell stay on ONE line; swipe sideways to see the rest */
+  .topbar-right{flex-wrap:nowrap;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}
+  .topbar-right::-webkit-scrollbar{display:none;}
+  .topbar-right > *{flex-shrink:0;}
 }
