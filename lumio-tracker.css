@@ -200,19 +200,22 @@ body.lt-blue .card{border-radius:12px;}
 .sidebar .user-pill{cursor:pointer;}
 .sidebar .user-pill .sb-chev{color:#a9c9ec;font-size:14px;margin-left:auto;transition:transform .15s;}
 .sidebar .sidebar-bottom.menu-open .sb-chev{transform:rotate(180deg);}
-.sidebar .sidebar-bottom #logout-link{display:none;}
-.sidebar .sidebar-bottom.menu-open #logout-link{display:flex;}
+/* Logout lives only in the sidebar, always visible; the header logout
+   buttons are hidden (kept in the page so its script still finds them). */
+.sidebar .sidebar-bottom #logout-link{display:flex;}
+#topbar-logout-btn,#topbar-account-btn{display:none !important;}
+.sidebar .user-pill{cursor:default;}
+.sidebar .user-pill .sb-chev{display:none;}
 .sidebar .sb-points{display:block;background:#dd9328;color:#fff;border-radius:10px;padding:9px 12px;margin-bottom:8px;text-decoration:none;}
 .sidebar .sb-points-label{font-size:11px;opacity:.9;}
 .sidebar .sb-points-value{font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px;}
 .sidebar .sb-points-tier{margin-left:auto;font-size:10px;font-weight:700;background:rgba(255,255,255,.25);border-radius:999px;padding:1px 8px;}
 
 /* ── PHONES: sign-out always reachable ─────────────────────────────────────
-   Logout shows in the menu without tapping the name first, and the top bar
-   wraps its selectors onto a second line instead of pushing the header
-   logout button off the screen. */
+   The open menu (where Logout is) slides over the bottom navigation bar,
+   and the top bar wraps its selectors onto a second line instead of running
+   off the screen. */
 @media (max-width:900px){
-  .sidebar .sidebar-bottom #logout-link{display:flex;}
   /* the open menu slides over the bottom navigation bar, not under it */
   .sidebar{z-index:200 !important;}
   .sidebar-overlay{z-index:199 !important;}
