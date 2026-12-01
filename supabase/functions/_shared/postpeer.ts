@@ -41,6 +41,18 @@ export async function fetchAccountPosts(accountId: string, platform: string, key
   return list
 }
 
+/**
+ * Live analytics for ONE post by its platform post ID (1 credit). This is the
+ * one case where `source=platform` is still allowed: with a postId + accountId.
+ * Returns { success, post } where post has the same fields as a list item.
+ */
+export async function fetchPostAnalytics(accountId: string, platform: string, postId: string, key: string) {
+  const q = `postId=${encodeURIComponent(postId)}&source=platform&accountId=${encodeURIComponent(accountId)}&platform=${encodeURIComponent(platform)}`
+  const res = await call(`${API}/analytics/?${q}`, { headers: { 'x-access-key': key } })
+  if (!res?.success || !res.post) return { success: false, message: res?.message ?? null, post: null }
+  return { success: true, post: res.post }
+}
+
 /** Find one post among the account's recent posts by its URL (one call, no list). */
 export async function findAccountPost(accountId: string, url: string, key: string) {
   const res = await call(`${API}/posts/sync-external`, {

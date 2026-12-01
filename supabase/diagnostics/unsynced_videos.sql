@@ -4,7 +4,7 @@
 --
 -- Why do some submitted videos have no statistics? For every mother's
 -- submitted video, this works out the most likely reason, using the same
--- data the dashboards use:
+-- data the dashboardys use:
 --   · submitted_content + resolved_urls   (what she submitted, short links expanded)
 --   · social_accounts                     (which accounts she has connected)
 --   · analytics_cache  account:<id>:latest (the latest posts PostPeer returned for her)
