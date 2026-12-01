@@ -206,3 +206,16 @@ body.lt-blue .card{border-radius:12px;}
 .sidebar .sb-points-label{font-size:11px;opacity:.9;}
 .sidebar .sb-points-value{font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px;}
 .sidebar .sb-points-tier{margin-left:auto;font-size:10px;font-weight:700;background:rgba(255,255,255,.25);border-radius:999px;padding:1px 8px;}
+
+/* ── PHONES: sign-out always reachable ─────────────────────────────────────
+   Logout shows in the menu without tapping the name first, and the top bar
+   wraps its selectors onto a second line instead of pushing the header
+   logout button off the screen. */
+@media (max-width:900px){
+  .sidebar .sidebar-bottom #logout-link{display:flex;}
+  /* the open menu slides over the bottom navigation bar, not under it */
+  .sidebar{z-index:200 !important;}
+  .sidebar-overlay{z-index:199 !important;}
+  .topbar{flex-wrap:wrap;height:auto !important;row-gap:8px;padding-top:10px !important;padding-bottom:10px !important;overflow:visible !important;}
+  .topbar-right{flex-wrap:wrap;max-width:100%;}
+}
