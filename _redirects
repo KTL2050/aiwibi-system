@@ -1,0 +1,39 @@
+# Netlify: clean page addresses — lumio.ug/admincont instead of lumio.ug/admincont.html
+#
+# Each rule sends a ".html" address to the same address without it (301, the
+# "!" makes it apply even though the .html file exists). Netlify serves
+# admincont.html for /admincont on its own, so every page loads as before;
+# links inside the pages can keep their .html — they land on the clean address.
+# Anything after the page name (?section=…, #…) is carried over.
+#
+# To undo: delete this file and push.
+
+/index.html               /                   301!
+/login.html               /login              301!
+/signup.html              /signup             301!
+/reset-password.html      /reset-password     301!
+/onboarding-step1.html    /onboarding-step1   301!
+/connect-callback.html    /connect-callback   301!
+/privacy-policy.html      /privacy-policy     301!
+/terms-of-service.html    /terms-of-service   301!
+
+# Creator pages
+/mothersdas.html          /mothersdas         301!
+/mothercont.html          /mothercont         301!
+/motherreward.html        /motherreward       301!
+/motherideas.html         /motherideas        301!
+/motherperf.html          /motherperf         301!
+/mothercamp.html          /mothercamp         301!
+
+# Admin pages
+/admindash.html           /admindash          301!
+/admincont.html           /admincont          301!
+/adminreward.html         /adminreward        301!
+/adminreport.html         /adminreport        301!
+/admincamp.html           /admincamp          301!
+/adminperf.html           /adminperf          301!
+
+# Settings: the file is "Adminsettings.html" (capital A) but links say
+# "adminsettings.html" — both spellings land on the file's own name.
+/Adminsettings.html       /Adminsettings      301!
+/adminsettings.html       /Adminsettings      301!
