@@ -211,17 +211,20 @@ body.lt-blue .card{border-radius:12px;}
 .sidebar .sb-points-value{font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px;}
 .sidebar .sb-points-tier{margin-left:auto;font-size:10px;font-weight:700;background:rgba(255,255,255,.25);border-radius:999px;padding:1px 8px;}
 
-/* ── PHONES: sign-out always reachable ─────────────────────────────────────
-   The open menu (where Logout is) slides over the bottom navigation bar,
-   and the top bar wraps its selectors onto a second line instead of running
-   off the screen. */
+/* ── PHONES: one tidy top bar ──────────────────────────────────────────────
+   The open menu (where Logout is) slides over the bottom navigation bar.
+   The top bar is ONE line: menu button and greeting on the left, then the
+   pickers and bell, which scroll sideways in the space that is left. */
 @media (max-width:900px){
   /* the open menu slides over the bottom navigation bar, not under it */
   .sidebar{z-index:200 !important;}
   .sidebar-overlay{z-index:199 !important;}
-  .topbar{flex-wrap:wrap;height:auto !important;row-gap:8px;padding-top:10px !important;padding-bottom:10px !important;overflow:visible !important;}
-  /* pickers + bell stay on ONE line; swipe sideways to see the rest */
-  .topbar-right{flex-wrap:nowrap;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
+  .topbar{flex-wrap:nowrap;gap:10px;height:auto !important;padding-top:10px !important;padding-bottom:10px !important;overflow:visible !important;}
+  .topbar > :first-child{flex:0 0 auto;min-width:0;}
+  .topbar-greeting,.topbar-title{white-space:nowrap;font-size:16px !important;}
+  .topbar-sub{display:none !important;}
+  /* pickers + bell on the same line as the greeting; swipe to see the rest */
+  .topbar-right{flex:1 1 0;min-width:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
     -webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}
   .topbar-right::-webkit-scrollbar{display:none;}
   .topbar-right > *{flex-shrink:0;}
