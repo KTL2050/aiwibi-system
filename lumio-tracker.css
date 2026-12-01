@@ -223,6 +223,9 @@ body.lt-blue .card{border-radius:12px;}
   .topbar > :first-child{flex:0 0 auto;min-width:0;}
   .topbar-greeting,.topbar-title{white-space:nowrap;font-size:16px !important;}
   .topbar-sub{display:none !important;}
+  /* short greeting on phones: "Hi, Denis 👋" (set by lumio-sidebar.js) */
+  .topbar-greeting[data-short]{font-size:0 !important;}
+  .topbar-greeting[data-short]::after{content:attr(data-short);font-size:16px;}
   /* pickers + bell on the same line as the greeting; swipe to see the rest */
   .topbar-right{flex:1 1 0;min-width:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
     -webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}

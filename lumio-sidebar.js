@@ -112,8 +112,24 @@ export async function applyBrand(supabase, brandKey) {
   }
 }
 
+// Phones show a short greeting ("Hi, Denis 👋") so the pickers fit beside it.
+// Pages write "Welcome back, <name>! 👋" whenever their profile loads, so we
+// watch for it and keep a short version alongside; CSS picks which to show.
+function setupShortGreeting() {
+  const el = document.querySelector('.topbar-greeting');
+  if (!el) return;
+  const sync = () => {
+    const m = el.textContent.trim().match(/^Welcome back,\s*(.+?)!?\s*👋?$/);
+    if (m) el.dataset.short = `Hi, ${m[1]} 👋`;
+    else delete el.dataset.short;
+  };
+  sync();
+  new MutationObserver(sync).observe(el, { childList: true, characterData: true, subtree: true });
+}
+
 export async function initSidebar(supabase) {
   setupProfileMenu();
+  setupShortGreeting();
 
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;
