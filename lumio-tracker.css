@@ -259,3 +259,5 @@ body.admin :is(.form-input,.form-select,.form-textarea,.url-input,.search-input)
   border-color:var(--brand);box-shadow:0 0 0 3px rgba(251,58,62,.14);
 }
 body.admin .bottom-nav-item.active{color:var(--brand) !important;}
+/* table column headings on admin pages: black, not the accent colour */
+body.admin th{color:var(--text,#121720) !important;}
