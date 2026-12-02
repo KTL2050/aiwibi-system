@@ -440,7 +440,7 @@
 <link rel="apple-touch-icon" href="favicon.png?v=2"/>
 <link rel="stylesheet" href="lumio-tracker.css"/>
 </head>
-<body>
+<body class="admin">
 <div class="layout">
 
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
@@ -736,7 +736,7 @@
     return name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
   }
 
-  const PRODUCT_COLORS = ['#844FC1', '#3B86D1', '#21BF06', '#f5942c', '#e1306c']
+  const PRODUCT_COLORS = ['#FB3A3E', '#3B86D1', '#21BF06', '#f5942c', '#e1306c']
 
   async function loadCampaigns() {
     // Only the selected country's campaigns (Uganda and Kenya are run separately)
@@ -773,7 +773,7 @@
         : st.cls === 'upcoming' ? `Starts in ${st.daysUntil} days`
         : st.cls === 'completed' ? 'Completed' : 'Not published'
 
-      const thumbBg = c.banner_url ? 'none' : 'linear-gradient(135deg,#844FC1,#b48ee0)'
+      const thumbBg = c.banner_url ? 'none' : 'linear-gradient(135deg,#FB3A3E,#FD8A8D)'
       const thumbContent = c.banner_url
         ? `<img src="${c.banner_url}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">`
         : `<div class="camp-thumb-label">${escapeHtml(initials(c.name))}</div>`
@@ -824,7 +824,7 @@
     const rangeEnd = new Date(Math.max(...ends))
     const totalMs = rangeEnd - rangeStart || 1
 
-    const barColors = ['#844FC1', '#3B86D1', '#21BF06', '#f5942c', '#14c1bd', '#e1306c']
+    const barColors = ['#FB3A3E', '#3B86D1', '#21BF06', '#f5942c', '#14c1bd', '#e1306c']
 
     const rows = campaigns.map((c, i) => {
       const s = new Date(c.start_date + 'T00:00:00')

@@ -460,7 +460,7 @@
 <link rel="apple-touch-icon" href="favicon.png?v=2"/>
 <link rel="stylesheet" href="lumio-tracker.css"/>
 </head>
-<body>
+<body class="admin">
 <div class="layout">
 
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
@@ -969,7 +969,7 @@
           return `
             <tr>
               <td><span class="rank-num">${i + 1}</span></td>
-              <td><div class="mother-cell"><div class="mother-avatar" style="background:linear-gradient(135deg,#844FC1,#b48ee0)">${initials}</div><div><div class="mother-name">${m.name}</div><div class="mother-handle">${m.email}</div></div></div></td>
+              <td><div class="mother-cell"><div class="mother-avatar" style="background:linear-gradient(135deg,#FB3A3E,#FD8A8D)">${initials}</div><div><div class="mother-name">${m.name}</div><div class="mother-handle">${m.email}</div></div></div></td>
               <td><span class="metric-val">${formatNumber(m.totalViews)}</span></td>
               <td><span class="metric-val">${formatNumber(m.totalEngagements)}</span></td>
               <td><span class="metric-val">${linkCount}</span></td>
@@ -1016,8 +1016,8 @@
 
   const ctx = document.getElementById('perf-chart').getContext('2d');
   const grad = ctx.createLinearGradient(0, 0, 0, 200);
-  grad.addColorStop(0, 'rgba(132,79,193,0.18)');
-  grad.addColorStop(1, 'rgba(132,79,193,0)');
+  grad.addColorStop(0, 'rgba(251,58,62,0.16)');
+  grad.addColorStop(1, 'rgba(251,58,62,0)');
 
   const perfChart = new Chart(ctx, {
     type: 'line',
@@ -1025,8 +1025,8 @@
       labels: [],
       datasets: [{
         data: [],
-        borderColor: '#844FC1', backgroundColor: grad,
-        borderWidth: 2.5, pointBackgroundColor: '#844FC1',
+        borderColor: '#FB3A3E', backgroundColor: grad,
+        borderWidth: 2.5, pointBackgroundColor: '#FB3A3E',
         pointRadius: 4, pointHoverRadius: 6,
         fill: true, tension: 0.4,
       }]
@@ -1079,7 +1079,7 @@
     let segments;
     if (activePlatform === 'tiktok') {
       segments = [
-        { label: 'Likes', value: totals.likes, color: '#844FC1' },
+        { label: 'Likes', value: totals.likes, color: '#FB3A3E' },
         { label: 'Comments', value: totals.comments, color: '#21BF06' },
         { label: 'Shares', value: totals.shares, color: '#3B86D1' },
       ];
@@ -1397,7 +1397,7 @@
         <tr style="cursor:pointer" data-rc="${i}">
           <td style="color:var(--muted);font-weight:600;font-size:12px">${i + 1}</td>
           <td class="caption-cell"><div class="rc-video"><div class="rc-thumb"${thumbStyle}><div class="platform-tag ${platformClass}"><i class="ti ti-${iconClass}" style="color:#fff"></i></div></div><div class="caption-text">${captionHtml}</div></div></td>
-          <td><div class="mother-mini"><div class="mother-mini-avatar" style="background:linear-gradient(135deg,#844FC1,#b48ee0)">${initials}</div><div><div class="mother-mini-name">${escapeHtml(name)}</div></div></div></td>
+          <td><div class="mother-mini"><div class="mother-mini-avatar" style="background:linear-gradient(135deg,#FB3A3E,#FD8A8D)">${initials}</div><div><div class="mother-mini-name">${escapeHtml(name)}</div></div></div></td>
           <td>${status}</td>
           <td><div class="caption-date" title="${exact}">${timeAgo(row.submitted_at)}</div></td>
         </tr>

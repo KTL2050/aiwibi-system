@@ -246,3 +246,16 @@ body.lt-blue.auth :is(.forgot-link,.signup-row a,.login-row a,.terms-text a,.leg
   .back-btn,.skip-btn,.logo-text,.perm-icon){color:var(--brand-deep);}
 body.lt-blue.auth .field input:focus,
 body.lt-blue.auth :is(.form-input,.form-select,.form-textarea):focus{box-shadow:0 0 0 3px rgba(251,58,62,.15);}
+
+/* ─── 14. ADMIN PAGES IN LUMIO CORAL ───────────────────────────────────────
+   Admin pages (<body class="admin">) swap their purple accent for the logo's
+   coral: tabs, toggles, title bars, buttons, badges, focus rings. The light
+   tint (--brand-bg) and dark shade (--brand-dark) keep text on them readable. */
+body.admin{
+  --brand:#FB3A3E; --brand-dark:#D7262C; --brand-light:#FD8A8D; --brand-bg:#FFF0F0;
+  --aiwibi:#FB3A3E; --aiwibi-deep:#D7262C; --aiwibi-soft:#FD8A8D;
+}
+body.admin :is(.form-input,.form-select,.form-textarea,.url-input,.search-input):focus{
+  border-color:var(--brand);box-shadow:0 0 0 3px rgba(251,58,62,.14);
+}
+body.admin .bottom-nav-item.active{color:var(--brand) !important;}
