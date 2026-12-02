@@ -232,3 +232,17 @@ body.lt-blue .card{border-radius:12px;}
   .topbar-right::-webkit-scrollbar{display:none;}
   .topbar-right > *{flex-shrink:0;}
 }
+
+/* ─── 13. SIGN-IN PAGES IN LUMIO CORAL ─────────────────────────────────────
+   login · signup · reset · onboarding (<body class="lt-blue auth">): buttons,
+   ticks and focus rings use the logo's coral; small link text uses a deeper
+   coral so it stays easy to read. Creator pages keep their own colours. */
+body.lt-blue.auth{
+  --brand:#FB3A3E; --brand-deep:#D7262C; --brand-dark:#D7262C;
+  --brand-soft:#FDC4C6; --brand-bg:#FFF0F0;
+  --brand-gradient:linear-gradient(135deg,#FB3A3E 0%,#D7262C 100%);
+}
+body.lt-blue.auth :is(.forgot-link,.signup-row a,.login-row a,.terms-text a,.legal-note a,.back-link:hover,
+  .back-btn,.skip-btn,.logo-text,.perm-icon){color:var(--brand-deep);}
+body.lt-blue.auth .field input:focus,
+body.lt-blue.auth :is(.form-input,.form-select,.form-textarea):focus{box-shadow:0 0 0 3px rgba(251,58,62,.15);}
