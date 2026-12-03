@@ -59,7 +59,10 @@ Deno.serve(async (req) => {
   console.log('PostPeer integrations response:', JSON.stringify(data))
 
   const synced = []
-  for (const integration of data.integrations || []) {
+  // oldest first, so the newest connection is saved last and wins (a reconnect with a different account replaces the old one)
+  const integrations = (data.integrations || []).slice()
+    .sort((a: any, b: any) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')))
+  for (const integration of integrations) {
     const { error: upsertError } = await supabase.from('social_accounts').upsert({
       user_id: user.id,
       platform: integration.platform,
