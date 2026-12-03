@@ -1,6 +1,6 @@
 // supabase/functions/postpeer-get-all-analytics/index.ts
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { fetchAccountPosts, activeCreatorIds } from '../_shared/postpeer.ts'
+import { fetchAccountPosts, activeCreatorIds, extraMetrics } from '../_shared/postpeer.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -468,6 +468,7 @@ Deno.serve(async (req) => {
           comments,
           shares,
           engagement,
+          ...extraMetrics(post),
           url: postUrl,
         })
       }
@@ -491,7 +492,7 @@ Deno.serve(async (req) => {
     for (const part of chunk([...missingIds], 200)) {
       const { data: snaps } = await db
         .from('post_daily_stats')
-        .select('post_id, platform, user_id, url, views, likes, comments, shares, published_at, snapshot_date')
+        .select('post_id, platform, user_id, url, views, likes, comments, shares, reach, saves, avg_watch_time, skip_rate, published_at, snapshot_date')
         .in('post_id', part)
         .order('snapshot_date', { ascending: false })
       for (const s of snaps || []) {
@@ -520,6 +521,7 @@ Deno.serve(async (req) => {
         publishedAt: s.published_at,
         views: views === null ? null : Number(views),
         likes, comments, shares, engagement,
+        reach: s.reach, saves: s.saves, avgWatchTime: s.avg_watch_time, skipRate: s.skip_rate,
         url: s.url,
         savedOn: s.snapshot_date,   // numbers as last saved, not live
       })

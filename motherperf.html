@@ -977,7 +977,15 @@
              <span><i class="ti ti-heart"></i> ${formatNumber(match.likes || 0)}</span>
              <span><i class="ti ti-message-circle"></i> ${formatNumber(match.comments || 0)}</span>
              <span><i class="ti ti-share"></i> ${formatNumber(match.shares || 0)}</span>
-           </div>`
+           </div>${(() => {
+             // Instagram-only extras; TikTok has none, so nothing is shown
+             const x = []
+             if (match.reach != null) x.push(`Reach ${formatNumber(match.reach)}`)
+             if (match.saves != null) x.push(`Saves ${formatNumber(match.saves)}`)
+             if (match.avgWatchTime != null) x.push(`Avg watch ${Number(match.avgWatchTime).toFixed(1)}s`)
+             if (match.skipRate != null) x.push(`Skip ${Math.round(match.skipRate)}%`)
+             return x.length ? `<div style="margin-top:4px;font-size:11.5px;color:var(--muted);">${x.join(' · ')}</div>` : ''
+           })()}`
         : `<span style="color:var(--muted);font-size:11.5px;">—</span>`
 
       return `

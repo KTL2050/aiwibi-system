@@ -95,3 +95,15 @@ export async function activeCreatorIds(db: any, days = 60): Promise<Set<string>>
   }
   return ids
 }
+
+/** Extra numbers PostPeer sends for Instagram (TikTok leaves them empty):
+ *  reach, saves, average watch time (seconds) and skip rate (percent). */
+export function extraMetrics(post: any) {
+  const a = post?.aggregated || {}, m = post?.platforms?.[0]?.metrics || {}
+  return {
+    reach: a.reach ?? m.reach ?? null,
+    saves: a.saves ?? m.saves ?? null,
+    avgWatchTime: m.avgWatchTime ?? null,
+    skipRate: m.skipRate ?? null,
+  }
+}

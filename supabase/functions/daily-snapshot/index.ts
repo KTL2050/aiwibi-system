@@ -13,7 +13,7 @@
 // the SNAPSHOT_CRON_SECRET function secret.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { fetchAccountPosts, activeCreatorIds } from '../_shared/postpeer.ts'
+import { fetchAccountPosts, activeCreatorIds, extraMetrics } from '../_shared/postpeer.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -103,6 +103,7 @@ function rowsFrom(payload: any, account: any, day: string) {
     const url = post.platforms?.[0]?.platformPostUrl ?? null
     const postId = extractPostId(url)
     if (!postId) continue
+    const x = extraMetrics(post)
     rows.push({
       snapshot_date: day,
       platform: account.platform,
@@ -114,6 +115,7 @@ function rowsFrom(payload: any, account: any, day: string) {
       likes: post.aggregated?.likes ?? null,
       comments: post.aggregated?.comments ?? null,
       shares: post.aggregated?.shares ?? null,
+      reach: x.reach, saves: x.saves, avg_watch_time: x.avgWatchTime, skip_rate: x.skipRate,
       published_at: post.publishedAt ?? null,
     })
   }
