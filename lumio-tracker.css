@@ -261,3 +261,10 @@ body.admin :is(.form-input,.form-select,.form-textarea,.url-input,.search-input)
 body.admin .bottom-nav-item.active{color:var(--brand) !important;}
 /* table column headings on admin pages: black, not the accent colour */
 body.admin th{color:var(--text,#121720) !important;}
+/* header chips (country, brand, date) stay plain black on white */
+body.admin .date-chip,body.admin .lc-chip{
+  background:var(--surface,#fff) !important;color:var(--text,#121720) !important;
+  border:1px solid var(--border,#e5e7eb);}
+/* chart toggles (TikTok/Instagram, Views/Engagements): selected = black, not coral */
+body.admin .platform-toggle-btn.active,body.admin .chart-tab.active{
+  background:var(--text,#121720) !important;color:#fff !important;}
