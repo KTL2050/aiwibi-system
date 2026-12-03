@@ -805,8 +805,6 @@
               likes: stats.likes ?? 0,
               comments: stats.comments ?? 0,
               shares: stats.shares ?? 0,
-              reach: stats.reach ?? null, saves: stats.saves ?? null,
-              avgWatchTime: stats.avgWatchTime ?? null, skipRate: stats.skipRate ?? null,
               engagements: engagementsOf(stats)
             } : null
           }
@@ -963,9 +961,7 @@
       engagements: p.stats ? p.stats.engagements : null,
       likes: p.stats ? p.stats.likes : null,
       comments: p.stats ? p.stats.comments : null,
-      shares: p.stats ? p.stats.shares : null,
-      reach: p.stats?.reach ?? null, saves: p.stats?.saves ?? null,
-      avgWatchTime: p.stats?.avgWatchTime ?? null, skipRate: p.stats?.skipRate ?? null
+      shares: p.stats ? p.stats.shares : null
     })), {
       drift: false, // scroll sideways by hand; no automatic motion
       resolveUrl: async u => (await resolveShortUrls([u]))[u] || null,

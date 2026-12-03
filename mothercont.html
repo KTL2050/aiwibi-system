@@ -1350,9 +1350,7 @@
         url: s?.url || resolved[r.video_url] || r.video_url,
         thumbnail: r.thumbnail_url, date: r.submitted_at,
         views: s ? (s.views ?? 0) : null, engagements: s ? engagementsOf(s) : null,
-        likes: s?.likes ?? null, comments: s?.comments ?? null, shares: s?.shares ?? null,
-        reach: s?.reach ?? null, saves: s?.saves ?? null,
-        avgWatchTime: s?.avgWatchTime ?? null, skipRate: s?.skipRate ?? null
+        likes: s?.likes ?? null, comments: s?.comments ?? null, shares: s?.shares ?? null
       }
     }), {
       drift: false,

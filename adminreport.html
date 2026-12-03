@@ -424,6 +424,10 @@
             <label class="add-to-report-item"><input type="checkbox" data-metric="likes"> Total Likes</label>
             <label class="add-to-report-item"><input type="checkbox" data-metric="comments"> Total Comments</label>
             <label class="add-to-report-item"><input type="checkbox" data-metric="shares"> Total Shares</label>
+            <label class="add-to-report-item"><input type="checkbox" data-metric="reach"> Total Reach</label>
+            <label class="add-to-report-item"><input type="checkbox" data-metric="saves"> Total Saves</label>
+            <label class="add-to-report-item"><input type="checkbox" data-metric="watch"> Avg Watch Time</label>
+            <label class="add-to-report-item"><input type="checkbox" data-metric="skip"> Avg Skip Rate</label>
           </div>
           </div>
         </div>
@@ -745,6 +749,9 @@
         likes: post.likes || 0,
         comments: post.comments || 0,
         shares: post.shares || 0,
+        // Instagram-only extras (null on TikTok)
+        reach: post.reach ?? null, saves: post.saves ?? null,
+        avgWatchTime: post.avgWatchTime ?? null, skipRate: post.skipRate ?? null,
         submitted_at: sub.submitted_at
       }));
 
@@ -794,9 +801,16 @@
     const totalEngagements = headerRows.reduce((s, r) => s + engagementOf(r), 0);
 
     const totalShares = headerRows.reduce((s, r) => s + (r.shares || 0), 0);
+    // reach/saves are sums; watch time/skip rate are averages over videos that have them
+    const sumOf = k => headerRows.reduce((s, r) => s + (r[k] || 0), 0);
+    const avgOf = k => {
+      const v = headerRows.map(r => r[k]).filter(x => x != null);
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    };
     const totals = {
       videos: headerRows.length, views: totalViews, eng: totalEngagements,
-      likes: totalLikes, comments: totalComments, shares: totalShares
+      likes: totalLikes, comments: totalComments, shares: totalShares,
+      reach: sumOf('reach'), saves: sumOf('saves'), watch: avgOf('avgWatchTime'), skip: avgOf('skipRate')
     };
     renderTotals(headerRows, totals);
 
@@ -810,8 +824,21 @@
     eng:      { label: 'Total Engagements',  icon: 'ti-flame' },
     likes:    { label: 'Total Likes',        icon: 'ti-heart' },
     comments: { label: 'Total Comments',     icon: 'ti-message-circle' },
-    shares:   { label: 'Total Shares',       icon: 'ti-share' }
+    shares:   { label: 'Total Shares',       icon: 'ti-share' },
+    reach:    { label: 'Total Reach',        icon: 'ti-users',    igOnly: true },
+    saves:    { label: 'Total Saves',        icon: 'ti-bookmark', igOnly: true },
+    watch:    { label: 'Avg Watch Time',     icon: 'ti-clock',    igOnly: true, avgOf: 'avgWatchTime', fmt: v => v.toFixed(1) + 's' },
+    skip:     { label: 'Avg Skip Rate',      icon: 'ti-player-skip-forward', igOnly: true, avgOf: 'skipRate',
+                fmt: v => Math.round(v) + '%', lowFirst: true }   // lower skip = better
   };
+
+  // "Instagram only" on TikTok, "—" if no video has it yet, units on averages
+  function metricText(metric, value, platform) {
+    const def = METRIC_DEFS[metric] || {};
+    if (def.igOnly && normPlatform(platform) !== 'instagram') return 'Instagram only';
+    if (value == null) return '—';
+    return def.fmt ? def.fmt(value) : formatNumber(value);
+  }
 
   function checkedMetrics() {
     return [...document.querySelectorAll('#add-to-report-panel input[type="checkbox"]:checked')]
@@ -825,6 +852,8 @@
     if (metric === 'likes') return row.likes || 0;
     if (metric === 'comments') return row.comments || 0;
     if (metric === 'shares') return row.shares || 0;
+    if (metric === 'reach') return row.reach || 0;
+    if (metric === 'saves') return row.saves || 0;
     return 0;
   }
 
@@ -841,27 +870,42 @@
       const def = METRIC_DEFS[metric];
       if (!def) return '';
 
+      const platform = document.getElementById('platform-select').value;
+      const notHere = def.igOnly && normPlatform(platform) !== 'instagram';
+
       // Per-mother breakdown, top 3, for this metric
       const byMother = {};
-      rows.forEach(r => {
-        byMother[r.user_id] = (byMother[r.user_id] || 0) + metricValueForRow(r, metric);
-      });
+      if (notHere) {
+        // Instagram-only metric while TikTok is selected: no breakdown
+      } else if (def.avgOf) {
+        // averages: each creator's own average over her videos that have it
+        const vals = {};
+        rows.forEach(r => {
+          const v = r[def.avgOf];
+          if (v != null) (vals[r.user_id] ??= []).push(v);
+        });
+        Object.entries(vals).forEach(([u, vs]) => { byMother[u] = vs.reduce((a, b) => a + b, 0) / vs.length; });
+      } else {
+        rows.forEach(r => {
+          byMother[r.user_id] = (byMother[r.user_id] || 0) + metricValueForRow(r, metric);
+        });
+      }
       const ranked = Object.entries(byMother)
-        .sort((a, b) => b[1] - a[1])
+        .sort((a, b) => def.lowFirst ? a[1] - b[1] : b[1] - a[1])
         .slice(0, 3);
 
       const breakdownHtml = ranked.length
         ? ranked.map(([userId, val]) => {
             const mother = profileById[userId];
             const name = mother ? (mother.full_name || mother.email) : 'Unknown';
-            return `<div class="stat-breakdown-row"><span class="stat-breakdown-name">${escapeHtml(name)}</span><span class="stat-breakdown-val">${formatNumber(val)}</span></div>`;
+            return `<div class="stat-breakdown-row"><span class="stat-breakdown-name">${escapeHtml(name)}</span><span class="stat-breakdown-val">${metricText(metric, val, platform)}</span></div>`;
           }).join('')
         : '<div class="stat-breakdown-empty">No data</div>';
 
       return `
         <div class="stat-card">
           <div class="stat-label">${def.label}</div>
-          <div class="stat-value">${formatNumber(totals[metric] || 0)}</div>
+          <div class="stat-value">${metricText(metric, totals[metric], platform)}</div>
           <div class="stat-breakdown">${breakdownHtml}</div>
         </div>
       `;
@@ -1066,7 +1110,8 @@
     summaryRows.forEach((m, i) => {
       const row = s1.getRow(r++);
       row.getCell(1).value = METRIC_DEFS[m] ? METRIC_DEFS[m].label : m;
-      row.getCell(2).value = totals[m] || 0;
+      const asText = METRIC_DEFS[m]?.fmt || (METRIC_DEFS[m]?.igOnly && normPlatform(platform) !== 'instagram');
+      row.getCell(2).value = asText ? metricText(m, totals[m], platform) : (totals[m] || 0);
       row.getCell(2).numFmt = '#,##0';
       row.eachCell(c => {
         c.border = rptBorder();
@@ -1222,7 +1267,7 @@
       startY: 40,
       head: [['Metric', 'Value']],
       body: metrics.length
-        ? metrics.map(m => [METRIC_DEFS[m] ? METRIC_DEFS[m].label : m, formatNumber(totals[m] || 0)])
+        ? metrics.map(m => [METRIC_DEFS[m] ? METRIC_DEFS[m].label : m, metricText(m, totals[m], platform)])
         : [['—', 'No metrics selected']],
       columnStyles: { 0: { cellWidth: 70 }, 1: { halign: 'right', cellWidth: 34 } }
     });

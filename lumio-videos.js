@@ -75,7 +75,6 @@ const STYLES = `
     text-shadow:0 1px 3px rgba(0,0,0,.6);}
   .lv-side span{display:flex;flex-direction:column;align-items:center;gap:2px;}
   .lv-side i{font-size:27px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5));}
-  .lv-extra{padding:10px 16px;font:500 12.5px 'Inter',system-ui,sans-serif;color:#475467;border-top:1px solid #e6e8ec;}
   .lv-empty{padding:28px 16px;text-align:center;font:400 13px 'Inter',system-ui,sans-serif;color:#667085;}
   .lv-empty a{color:#2563eb;font-weight:500;}
   @media(max-width:600px){
@@ -227,16 +226,6 @@ function ensureStyles() {
   document.head.appendChild(style);
 }
 
-/** Instagram-only extras under the card; empty (nothing shown) for TikTok. */
-function extraLine(c) {
-  const p = [];
-  if (c.reach != null) p.push(`Reach ${compact(c.reach)}`);
-  if (c.saves != null) p.push(`Saves ${compact(c.saves)}`);
-  if (c.avgWatchTime != null) p.push(`Avg watch ${Number(c.avgWatchTime).toFixed(1)}s`);
-  if (c.skipRate != null) p.push(`Skip ${Math.round(c.skipRate)}%`);
-  return p.length ? `<div class="lv-extra">${p.join(' · ')}</div>` : '';
-}
-
 function cardHtml(c, i) {
   const ig = c.platform === 'instagram';
   const flag = FLAGS[String(c.country || '').toLowerCase()];
@@ -266,7 +255,6 @@ function cardHtml(c, i) {
           <span class="lv-pill lv-eng">${compact(c.engagements)} <small>engagements</small></span>` : ''}
         </div>
       </div>
-      ${extraLine(c)}
     </div>`;
 }
 
