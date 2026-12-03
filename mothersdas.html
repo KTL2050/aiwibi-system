@@ -739,6 +739,9 @@
       <!-- Connection health banner — filled by checkConnectionHealth() -->
       <div class="ch-banner" id="conn-health-banner" style="display:none"></div>
 
+      <!-- Hashtag submissions card — filled by lumio-hashtag.js (hidden until launched) -->
+      <div id="hashtag-card"></div>
+
       <!-- Stats (2x2) beside Performance chart -->
       <div class="row-top">
         <div class="stats-row">
@@ -1589,6 +1592,9 @@
   loadRewardsSummary();
   checkMissingSocialConnections();
   checkConnectionHealth();
+  import('./lumio-hashtag.js').then(m => m.renderHashtagCard(supabase, document.getElementById('hashtag-card'), {
+    onFound: () => { loadRealAnalytics().then(() => { loadRecentSubmittedContent(); loadMyVideos(); }); loadLinksSubmittedStat(); loadRewardsSummary(); }
+  }));
 </script>
   <script>
     document.querySelectorAll('[data-coming-soon]').forEach(function (link) {

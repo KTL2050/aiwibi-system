@@ -766,7 +766,7 @@
 
     const { data: content, error: contentErr } = await forMothers(supabase
       .from('submitted_content')
-      .select('user_id, platform, video_url, caption, thumbnail_url, status, submitted_at'),
+      .select('user_id, platform, video_url, caption, thumbnail_url, status, submitted_at, source'),
       scope.country === 'all' && scope.brand === 'all' ? null : profiles.map(p => p.id))
       .order('submitted_at', { ascending: false })
 
@@ -806,6 +806,7 @@
           const stats = statsById[postId(resolved[c.video_url] || c.video_url)] || null
           return {
             platform: c.platform,
+            source: c.source,
             caption: c.caption || '',
             submittedAt: c.submitted_at,
             link: c.video_url,
@@ -1003,6 +1004,7 @@
       name: mother.name,
       country: mother.country,
       platform: p.platform,
+      source: p.source,
       url: p.fullLink || p.link,
       thumbnail: p.thumb,
       date: p.submittedAt,

@@ -936,6 +936,23 @@
 
           <!-- ════ 4. POINTS & TIERS ════ -->
           <div class="settings-section" id="section-points">
+            <!-- Superadmin only: shown by loadHashtags() -->
+            <div class="panel" id="hashtag-panel" style="display:none;">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Hashtag Submissions</div>
+                  <div class="panel-desc">A creator's video with her brand's hashtag in the caption is added automatically (+100 points, like a link). Only videos posted from the start date count. Creators see the hashtag card once "Show to creators" is on.</div>
+                </div>
+              </div>
+              <div class="panel-body">
+                <table class="tier-table">
+                  <thead>
+                    <tr><th>Brand</th><th>Hashtag</th><th>Counts videos posted from</th><th>Show to creators</th><th></th></tr>
+                  </thead>
+                  <tbody id="hashtag-rows"></tbody>
+                </table>
+              </div>
+            </div>
             <div class="panel">
               <div class="panel-header">
                 <div>
@@ -2010,6 +2027,43 @@
       .map(b => `<option value="${escapeHtml(b.key)}">${escapeHtml(b.name)}</option>`).join('')
     document.getElementById('team-nav').hidden = false
     loadTeam()
+  })
+
+  // Superadmin: each brand's hashtag, start date and "Show to creators" switch
+  async function loadHashtags() {
+    const { data, error } = await supabase.from('brands')
+      .select('key, name, hashtag, hashtag_since, hashtag_visible').order('sort_order')
+    if (error) { console.error('Failed to load hashtags:', error); return }
+    document.getElementById('hashtag-rows').innerHTML = (data || []).map(b => `
+      <tr data-key="${escapeHtml(b.key)}">
+        <td>${escapeHtml(b.name)}</td>
+        <td><input class="form-input ht-tag" type="text" value="${escapeHtml(b.hashtag ? '#' + b.hashtag : '')}" placeholder="#yourhashtag"></td>
+        <td><input class="form-input ht-since" type="date" value="${b.hashtag_since ? escapeHtml(b.hashtag_since.slice(0, 10)) : ''}"></td>
+        <td><input class="ht-visible" type="checkbox" ${b.hashtag_visible ? 'checked' : ''} aria-label="Show to creators"></td>
+        <td><button type="button" class="btn btn-primary btn-sm ht-save">Save</button></td>
+      </tr>`).join('')
+  }
+  document.getElementById('hashtag-rows').addEventListener('click', async e => {
+    const btn = e.target.closest('.ht-save')
+    if (!btn) return
+    const row = btn.closest('tr')
+    const tag = row.querySelector('.ht-tag').value.trim().replace(/^#+/, '')
+    if (tag && !/^[A-Za-z0-9_]+$/.test(tag)) { showToast('Hashtag: letters, numbers and _ only'); return }
+    const since = row.querySelector('.ht-since').value
+    btn.disabled = true
+    const { error } = await supabase.from('brands').update({
+      hashtag: tag || null,
+      hashtag_since: since ? new Date(since + 'T00:00:00').toISOString() : null,
+      hashtag_visible: row.querySelector('.ht-visible').checked
+    }).eq('key', row.dataset.key)
+    btn.disabled = false
+    if (error) { console.error('Hashtag save failed:', error); showToast('Could not save the hashtag'); return }
+    showToast('Hashtag saved')
+  })
+  countryReady.then(({ scope }) => {
+    if (!scope.isSuper) return
+    document.getElementById('hashtag-panel').style.display = ''
+    loadHashtags()
   })
 
   loadUserProfile()

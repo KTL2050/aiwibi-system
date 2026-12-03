@@ -13,7 +13,8 @@
 // the SNAPSHOT_CRON_SECRET function secret.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { fetchAccountPosts, activeCreatorIds, extraMetrics, listIntegrations, healthFields } from '../_shared/postpeer.ts'
+import { fetchAccountPosts, extraMetrics, listIntegrations, healthFields } from '../_shared/postpeer.ts'
+import { brandTagsByUser, existingKeys, addTaggedVideos } from '../_shared/hashtag.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -163,11 +164,10 @@ Deno.serve(async (req) => {
   }
   console.log(`[health] ${seen.size} of ${list.length} accounts checked`)
 
-  // Only creators who submitted in the last 60 days are refreshed (credits);
-  // the others keep their earlier snapshots.
-  const active = await activeCreatorIds(db)
-  const toFetch = list.filter((a: any) => active.has(a.user_id))
-  console.log(`[snapshot] ${toFetch.length} of ${list.length} accounts belong to active creators`)
+  // Every connected account is refreshed (not only recently active creators):
+  // hashtag submissions need each account's latest videos every night.
+  const toFetch = list
+  console.log(`[snapshot] refreshing ${toFetch.length} accounts`)
 
   // 1) Today: one (shared, cached) fetch per active account → snapshot rows.
   let todayRows = 0, failed = 0
@@ -183,6 +183,19 @@ Deno.serve(async (req) => {
     if (error) console.log('[snapshot] save failed:', error.message)
     else todayRows += part.length
   }
+
+  // Hashtag submissions: videos carrying the creator's brand hashtag become
+  // submissions automatically (same 100 points as a link, never twice).
+  let hashtagAdded = 0
+  const tags = await brandTagsByUser(db, [...new Set(toFetch.map((a: any) => a.user_id))])
+  const keysByUser = new Map<string, Set<string>>()
+  for (let i = 0; i < toFetch.length; i++) {
+    const a: any = toFetch[i], brand = tags.get(a.user_id)
+    if (!brand || !payloads[i]?.posts?.length) continue
+    if (!keysByUser.has(a.user_id)) keysByUser.set(a.user_id, await existingKeys(db, a.user_id))
+    hashtagAdded += await addTaggedVideos(db, a.user_id, a.platform, payloads[i].posts, brand, keysByUser.get(a.user_id)!)
+  }
+  console.log(`[hashtag] ${hashtagAdded} tagged videos added`)
 
   // 2) Backfill: earlier daily cache copies (account:<id>:<YYYY-MM-DD>) that
   //    aren't snapshots yet. Never overwrites an existing day.
@@ -204,7 +217,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const summary = { day: today, accounts: list.length, healthChecked: seen.size, failedAccounts: failed, todayRows, backfilledRows: backfilled, ms: Date.now() - t0 }
+  const summary = { day: today, accounts: list.length, healthChecked: seen.size, hashtagVideosAdded: hashtagAdded, failedAccounts: failed, todayRows, backfilledRows: backfilled, ms: Date.now() - t0 }
   console.log('[snapshot] done', JSON.stringify(summary))
   return json(summary)
 })

@@ -1000,6 +1000,10 @@
       </div>
       <div class="streak-chip cold" id="streak-chip" style="display:none;"></div>
 
+      <!-- Hashtag submissions card — filled by lumio-hashtag.js (hidden until launched) -->
+      <div id="hashtag-card" style="margin-top:16px;"></div>
+      <div id="link-intro" style="display:none;font-size:13px;font-weight:600;color:var(--text,#121720);margin:4px 0 10px;">Forgot the hashtag? Add your video by link</div>
+
       <!-- 1. Select Platform -->
       <div class="section-label">1. Select Platform</div>
       <div class="platform-row">
@@ -1298,7 +1302,7 @@
 
     const [rowsRes, profileRes, redeemRes, tiersRes] = await Promise.all([
       supabase.from('submitted_content')
-        .select('id, platform, video_url, video_url_normalized, caption, thumbnail_url, status, submitted_at')
+        .select('id, platform, video_url, video_url_normalized, caption, thumbnail_url, status, submitted_at, source')
         .eq('user_id', uid).order('submitted_at', { ascending: false }),
       supabase.from('profiles').select('full_name, email, country').eq('id', uid).single(),
       supabase.from('reward_redemptions').select('points_cost, status').eq('user_id', uid).neq('status', 'Cancelled'),
@@ -1346,7 +1350,7 @@
     renderVideoStrip(strip, rows.map(r => {
       const s = statsById[postId(resolved[r.video_url] || r.video_url)]
       return {
-        name, country: profile.country, platform: r.platform,
+        name, country: profile.country, platform: r.platform, source: r.source,
         url: s?.url || resolved[r.video_url] || r.video_url,
         thumbnail: r.thumbnail_url, date: r.submitted_at,
         views: s ? (s.views ?? 0) : null, engagements: s ? engagementsOf(s) : null,
@@ -1520,6 +1524,29 @@ const res = await fetch(`${SUPABASE_URL}/functions/v1/oembed-preview`, {
       return
     }
 
+    // Same video already there under another link — a short link, or found
+    // through her hashtag? Compare the video's own ID, not the link text.
+    const { postId: postIdOf, isCanonicalUrl: isFull } = await import('./lumio-videos.js')
+    const fullUrl = isFull(url) ? url : ((await resolveShort([url]))[url] || url)
+    const postKey = isFull(fullUrl) ? postIdOf(fullUrl) : null
+    if (postKey) {
+      const { data: mine } = await supabase.from('submitted_content')
+        .select('video_url, post_key, source').eq('user_id', session.user.id)
+      const shorts = (mine || []).filter(r => !r.post_key && !isFull(r.video_url)).map(r => r.video_url)
+      const res = shorts.length ? await resolveShort(shorts) : {}
+      const keyOf = r => r.post_key
+        || (isFull(r.video_url) ? postIdOf(r.video_url) : (res[r.video_url] && isFull(res[r.video_url]) ? postIdOf(res[r.video_url]) : ''))
+      const hit = (mine || []).find(r => keyOf(r) === postKey)
+      if (hit) {
+        showLinkFeedback('err', hit.source === 'hashtag'
+          ? "You've already got this video. We found it through your hashtag."
+          : "You've already submitted this video. Paste a link you haven't submitted yet.")
+        submitBtn.disabled = false
+        submitBtn.style.opacity = ''
+        return
+      }
+    }
+
     const { error } = await supabase.from('submitted_content').insert({
       user_id: session.user.id,
       platform: detected,
@@ -1528,7 +1555,8 @@ const res = await fetch(`${SUPABASE_URL}/functions/v1/oembed-preview`, {
       status: 'pending',
       caption: currentPreviewCaption,
       thumbnail_url: currentPreviewThumbnail,
-      campaign_id: null
+      campaign_id: null,
+      post_key: postKey
     })
 
     submitBtn.disabled = false
@@ -1673,6 +1701,9 @@ const res = await fetch(`${SUPABASE_URL}/functions/v1/oembed-preview`, {
   }
 
   loadSubmittedContent()
+  import('./lumio-hashtag.js')
+    .then(m => m.renderHashtagCard(supabase, document.getElementById('hashtag-card'), { onFound: () => loadSubmittedContent() }))
+    .then(shown => { if (shown) document.getElementById('link-intro').style.display = 'block' })
 
   /* ══════════ VIDEO IDEAS ══════════ */
   // Categories come from Settings on the admin side. Nothing is downloaded or

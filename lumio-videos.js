@@ -75,6 +75,8 @@ const STYLES = `
     text-shadow:0 1px 3px rgba(0,0,0,.6);}
   .lv-side span{display:flex;flex-direction:column;align-items:center;gap:2px;}
   .lv-side i{font-size:27px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5));}
+  .lv-hash{margin-left:auto;flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#121720;color:#fff;
+    display:flex;align-items:center;justify-content:center;font:700 13px 'Inter',system-ui,sans-serif;}
   .lv-empty{padding:28px 16px;text-align:center;font:400 13px 'Inter',system-ui,sans-serif;color:#667085;}
   .lv-empty a{color:#2563eb;font-weight:500;}
   @media(max-width:600px){
@@ -238,6 +240,7 @@ function cardHtml(c, i) {
         <span class="lv-av">${escapeHtml(initials(c.name))}${flag
           ? `<img class="lv-flag" src="https://flagcdn.com/w40/${flag}.png" alt="${escapeHtml(c.country)}">` : ''}</span>
         <span class="lv-name" title="${escapeHtml(c.name)}">${escapeHtml(c.name || 'Mother')}</span>
+        ${c.source === 'hashtag' ? '<span class="lv-hash" title="Found through the hashtag">#</span>' : ''}
       </div>
       <div class="lv-media${ig ? ' ig' : ''}" data-i="${i}">
         ${thumb ? `<img class="lv-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy">`
