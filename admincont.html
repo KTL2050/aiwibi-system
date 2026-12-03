@@ -618,6 +618,7 @@
               <option value="all">All Platforms</option>
               <option value="tiktok">TikTok</option>
               <option value="instagram">Instagram</option>
+              <option value="problems" id="problems-option">Connection problems</option>
             </select>
           </div>
 
@@ -786,6 +787,16 @@
     const shortUrls = [...new Set(content.map(c => c.video_url).filter(u => u && !isCanonicalUrl(u)))]
     const resolved = Object.keys(statsById).length ? await resolveShortUrls(shortUrls) : {}
 
+    // Connection health per creator and platform (saved nightly / on connect)
+    const accountsByUser = {}
+    const ids = profiles.map(p => p.id)
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data: accs, error: accErr } = await supabase.from('social_accounts')
+        .select('user_id, platform, auth_status, insights_readable').in('user_id', ids.slice(i, i + 200))
+      if (accErr) { console.error('Failed to load connection health:', accErr); break }
+      ;(accs || []).forEach(a => { (accountsByUser[a.user_id] ??= {})[a.platform] = a })
+    }
+
     mothers = profiles.map((p, i) => {
       const name = p.full_name || p.email || 'Unknown'
       const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
@@ -810,6 +821,15 @@
           }
         })
 
+      const health = {
+        tiktok: healthOf(accountsByUser[p.id]?.tiktok),
+        instagram: healthOf(accountsByUser[p.id]?.instagram)
+      }
+      // a problem: an account that stopped working, or videos on a platform she never connected
+      const problem = ['tiktok', 'instagram'].some(pl =>
+        health[pl] === 'reconnect' || health[pl] === 'blocked' ||
+        (health[pl] === 'none' && posts.some(post => post.platform === pl)))
+
       return {
         id: p.id,
         name,
@@ -819,11 +839,39 @@
         color: AVATAR_COLORS[i % AVATAR_COLORS.length],
         links: posts.length,
         synced: posts.filter(post => post.stats).length, // videos PostPeer has numbers for
+        health,
+        problem,
         posts
       }
     })
 
+    const problemsOption = document.getElementById('problems-option')
+    if (problemsOption) problemsOption.textContent = `Connection problems (${mothers.filter(m => m.problem).length})`
+
     if (mothers.length > 0) selectedMotherId = mothers[0].id
+  }
+
+  // Connection health of one account: ok | reconnect | blocked | none
+  function healthOf(acc) {
+    if (!acc) return 'none'
+    if (acc.auth_status === 'reconnect_required') return 'reconnect'
+    if (acc.insights_readable === false) return 'blocked'
+    return 'ok'
+  }
+
+  const HEALTH_LOOK = {
+    ok:        { color: '#16a34a', text: 'working' },
+    reconnect: { color: '#d97706', text: 'needs reconnecting' },
+    blocked:   { color: '#dc2626', text: 'stats blocked' },
+    none:      { color: '#c0c4cc', text: 'not connected' }
+  }
+
+  function healthIcons(m) {
+    return ['tiktok', 'instagram'].map(pl => {
+      const look = HEALTH_LOOK[m.health[pl]]
+      const label = (pl === 'tiktok' ? 'TikTok' : 'Instagram') + ': ' + look.text
+      return `<i class="ti ti-brand-${pl}" title="${label}" aria-label="${label}" style="color:${look.color};font-size:14px;"></i>`
+    }).join('')
   }
 
   function formatNumber(n) {
@@ -866,7 +914,7 @@
     list.innerHTML = ''
     mothers.forEach(m => {
       const matchName = m.name.toLowerCase().includes(query.toLowerCase()) || m.handle.toLowerCase().includes(query.toLowerCase())
-      const matchPlat = platform === 'all' || m.posts.some(p => p.platform === platform)
+      const matchPlat = platform === 'all' || (platform === 'problems' ? m.problem : m.posts.some(p => p.platform === platform))
       if (!matchName || !matchPlat) return
 
       const row = document.createElement('div')
@@ -876,6 +924,7 @@
         <div class="mother-info">
           <div class="mother-name">${escapeHtml(m.name)}</div>
           <div class="mother-handle">${escapeHtml(m.handle)}</div>
+          <div style="display:flex;gap:6px;margin-top:3px;">${healthIcons(m)}</div>
         </div>
         <div class="mother-stats">
           <div class="mother-stat" style="text-align:right"><div class="mother-stat-val">${m.links}</div><div class="mother-stat-lbl">Links</div></div>

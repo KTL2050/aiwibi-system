@@ -762,16 +762,21 @@
   }
   loadConnectedAccounts();
 
+  // ?reconnect=tiktok (from the dashboard banner) lets her redo a connection
+  // that stopped working, instead of "already connected".
+  const reconnect = new URLSearchParams(location.search).get('reconnect');
+
   // Card clicks
   ['tiktok','instagram'].forEach(platform => {
     $('card-' + platform).addEventListener('click', () => {
-      if(connected[platform]) {
+      if(connected[platform] && platform !== reconnect) {
         toast(`${platforms[platform].name} is already connected.`);
         return;
       }
       openModal(platform);
     });
   });
+  if (reconnect === 'tiktok' || reconnect === 'instagram') openModal(reconnect);
 
  // Modal connect — real PostPeer flow
   $('modal-connect-btn').addEventListener('click', async () => {

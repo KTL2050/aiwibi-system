@@ -96,6 +96,25 @@ export async function activeCreatorIds(db: any, days = 60): Promise<Set<string>>
   return ids
 }
 
+/** Connected accounts PostPeer holds (free call), optionally for one profile.
+ *  Each has id, platform, authStatus ('active' | 'reconnect_required'),
+ *  authFailureReason and insightsReadable (true | false | null). */
+export async function listIntegrations(key: string, profileId?: string) {
+  const q = profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''
+  const data: any = await call(`${API}/connect/integrations${q}`, { headers: { 'x-access-key': key } })
+  return Array.isArray(data?.integrations) ? data.integrations : null
+}
+
+/** PostPeer integration → the health columns on social_accounts. */
+export function healthFields(i: any) {
+  return {
+    auth_status: i?.authStatus ?? 'active',
+    insights_readable: i?.insightsReadable ?? null,
+    status_reason: i?.authFailureReason ?? null,
+    status_checked_at: new Date().toISOString(),
+  }
+}
+
 /** Extra numbers PostPeer sends for Instagram (TikTok leaves them empty):
  *  reach, saves, average watch time (seconds) and skip rate (percent). */
 export function extraMetrics(post: any) {

@@ -1,5 +1,6 @@
 // supabase/functions/postpeer-sync-accounts/index.ts
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { healthFields } from '../_shared/postpeer.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -62,7 +63,8 @@ Deno.serve(async (req) => {
     const { error: upsertError } = await supabase.from('social_accounts').upsert({
       user_id: user.id,
       platform: integration.platform,
-      postpeer_account_id: integration.id
+      postpeer_account_id: integration.id,
+      ...healthFields(integration)
     }, { onConflict: 'user_id,platform' })
 
     if (upsertError) {

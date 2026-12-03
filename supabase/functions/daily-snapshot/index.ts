@@ -13,7 +13,7 @@
 // the SNAPSHOT_CRON_SECRET function secret.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { fetchAccountPosts, activeCreatorIds, extraMetrics } from '../_shared/postpeer.ts'
+import { fetchAccountPosts, activeCreatorIds, extraMetrics, listIntegrations, healthFields } from '../_shared/postpeer.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -142,6 +142,27 @@ Deno.serve(async (req) => {
   const list = (accounts || []).filter((a: any) => a.postpeer_account_id)
   const byAccountId = new Map(list.map((a: any) => [String(a.postpeer_account_id), a]))
 
+  // 0) Connection health (no credits), for every account — not just active
+  //    creators. One call lists every account; any account not in that answer
+  //    is asked for through its creator's own PostPeer profile instead.
+  const seen = new Set<string>()
+  const saveHealth = async (i: any) => {
+    const id = String(i?.id ?? '')
+    if (!byAccountId.has(id) || seen.has(id)) return
+    seen.add(id)
+    const { error } = await db.from('social_accounts').update(healthFields(i)).eq('postpeer_account_id', id)
+    if (error) console.log('[health] save failed:', error.message)
+  }
+  for (const i of (await listIntegrations(POSTPEER_KEY)) || []) await saveHealth(i)
+  const unseenUsers = [...new Set(list.filter((a: any) => !seen.has(String(a.postpeer_account_id))).map((a: any) => a.user_id))]
+  if (unseenUsers.length) {
+    const { data: profs } = await db.from('profiles').select('postpeer_profile_id').in('id', unseenUsers)
+    await pMap((profs || []).filter((p: any) => p.postpeer_profile_id), 6, async (p: any) => {
+      for (const i of (await listIntegrations(POSTPEER_KEY, p.postpeer_profile_id)) || []) await saveHealth(i)
+    })
+  }
+  console.log(`[health] ${seen.size} of ${list.length} accounts checked`)
+
   // Only creators who submitted in the last 60 days are refreshed (credits);
   // the others keep their earlier snapshots.
   const active = await activeCreatorIds(db)
@@ -183,7 +204,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const summary = { day: today, accounts: list.length, failedAccounts: failed, todayRows, backfilledRows: backfilled, ms: Date.now() - t0 }
+  const summary = { day: today, accounts: list.length, healthChecked: seen.size, failedAccounts: failed, todayRows, backfilledRows: backfilled, ms: Date.now() - t0 }
   console.log('[snapshot] done', JSON.stringify(summary))
   return json(summary)
 })
