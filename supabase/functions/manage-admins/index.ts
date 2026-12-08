@@ -11,6 +11,8 @@
 //          that brand and country straight away.
 //   POST { action: 'set_country', userId, country }  → move an admin
 //   POST { action: 'set_brand',   userId, brand }    → move an admin to another brand
+//   POST { action: 'set_scope',   userId, countries: [...], brands: [...] }
+//        → which countries/brands the admin sees; ['all'] = every one (incl. future)
 //   POST { action: 'revoke',      userId }           → admin back to a normal account
 //
 // Only a signed-in superadmin may call it. The secret key never leaves the server.
@@ -144,7 +146,7 @@ Deno.serve(async (req) => {
   }
 
   // ── change an admin's country or brand / revoke admin access ──────────
-  if (action === 'set_country' || action === 'set_brand' || action === 'revoke') {
+  if (action === 'set_country' || action === 'set_brand' || action === 'set_scope' || action === 'revoke') {
     const targetId = String(body.userId || '')
     if (!targetId) return json({ error: 'Missing account.' }, 400)
     if (targetId === user.id) return json({ error: 'You cannot change your own access here.' }, 400)
@@ -170,7 +172,26 @@ Deno.serve(async (req) => {
       return json({ status: 'updated' })
     }
 
-    const { error } = await db.from('profiles').update({ role: 'mother' }).eq('id', targetId)
+    if (action === 'set_scope') {
+      const clean = (v: any) => [...new Set((Array.isArray(v) ? v : []).map((x: any) => String(x).toLowerCase().trim()).filter(Boolean))]
+      let countries = clean(body.countries), brands = clean(body.brands)
+      if (!countries.length) return json({ error: 'Choose at least one country.' }, 400)
+      if (!brands.length) return json({ error: 'Choose at least one brand.' }, 400)
+      if (countries.includes('all')) countries = ['all']
+      else if (countries.some(c => !COUNTRIES.includes(c))) return json({ error: 'Unknown country.' }, 400)
+      if (brands.includes('all')) brands = ['all']
+      else for (const b of brands) if (!(await isBrand(db, b))) return json({ error: 'Unknown brand.' }, 400)
+      // the admin's "home" country/brand follows the first specific choice (pages that need one still work)
+      const home: any = {}
+      if (countries[0] !== 'all') home.country = countries[0]
+      if (brands[0] !== 'all') home.brand = brands[0]
+      const { error } = await db.from('profiles').update({ admin_countries: countries, admin_brands: brands, ...home }).eq('id', targetId)
+      if (error) return json({ error: 'Could not save the access.' }, 500)
+      console.log(`[manage-admins] ${user.id} set access of ${targetId}: countries ${countries.join(',')} brands ${brands.join(',')}`)
+      return json({ status: 'updated', countries, brands })
+    }
+
+    const { error } = await db.from('profiles').update({ role: 'mother', admin_countries: null, admin_brands: null }).eq('id', targetId)
     if (error) return json({ error: 'Could not remove admin access.' }, 500)
     console.log(`[manage-admins] ${user.id} revoked admin ${targetId}`)
     return json({ status: 'revoked' })

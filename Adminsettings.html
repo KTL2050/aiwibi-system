@@ -1918,10 +1918,31 @@
     return data
   }
 
+  // Access pickers: 'all' or a list of countries/brands (admin_countries / admin_brands;
+  // empty = the admin's single country/brand, as before)
+  const TEAM_COUNTRIES = [['uganda', '🇺🇬 Uganda'], ['kenya', '🇰🇪 Kenya']]
+  const scopeOf = (list, single) => (list && list.length) ? list : (single ? [single] : [])
+  function teamPicker(cls, sel, opts, allLabel) {
+    const all = sel.includes('all')
+    const names = opts.filter(o => sel.includes(o[0])).map(o => o[1])
+    const label = all ? allLabel : (names.join(', ') || 'None')
+    return `<details class="team-pick ${cls}" style="position:relative;">
+        <summary class="form-select" style="max-width:190px;list-style:none;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(label)}</summary>
+        <div style="position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:200px;background:var(--surface,#fff);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;">
+          <label style="display:flex;gap:8px;align-items:center;padding:6px;font-weight:600;"><input type="checkbox" value="all"${all ? ' checked' : ''}> ${escapeHtml(allLabel)}</label>
+          ${opts.map(o => `<label style="display:flex;gap:8px;align-items:center;padding:6px;"><input type="checkbox" value="${escapeHtml(o[0])}"${!all && sel.includes(o[0]) ? ' checked' : ''}> ${escapeHtml(o[1])}</label>`).join('')}
+        </div>
+      </details>`
+  }
+  // clicking elsewhere closes an open picker
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.team-pick[open]').forEach(d => { if (!d.contains(e.target)) d.open = false })
+  })
+
   async function loadTeam() {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, email, role, country, brand')
+      .select('id, full_name, email, role, country, brand, admin_countries, admin_brands')
       .in('role', ['admin', 'superadmin'])
       .order('role', { ascending: false })
       .order('full_name', { ascending: true })
@@ -1933,17 +1954,10 @@
       const isSuper = p.role === 'superadmin'
       const countrySel = isSuper
         ? '<span style="font-size:12.5px;color:var(--muted);">All countries</span>'
-        : `<select class="form-select team-country" style="max-width:150px;">
-             <option value="uganda"${p.country === 'uganda' ? ' selected' : ''}>🇺🇬 Uganda</option>
-             <option value="kenya"${p.country === 'kenya' ? ' selected' : ''}>🇰🇪 Kenya</option>
-             ${p.country ? '' : '<option value="" selected disabled>No country</option>'}
-           </select>`
+        : teamPicker('team-country-pick', scopeOf(p.admin_countries, p.country), TEAM_COUNTRIES, 'All countries')
       const brandSel = isSuper
         ? '<span style="font-size:12.5px;color:var(--muted);">All brands</span>'
-        : `<select class="form-select team-brand" style="max-width:170px;">
-             ${teamBrands.map(b => `<option value="${escapeHtml(b.key)}"${p.brand === b.key ? ' selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}
-             ${p.brand ? '' : '<option value="" selected disabled>No brand</option>'}
-           </select>`
+        : teamPicker('team-brand-pick', scopeOf(p.admin_brands, p.brand), teamBrands.map(b => [b.key, b.name]), 'All brands')
       return `
         <div class="team-row" data-id="${escapeHtml(p.id)}" style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
           <div style="flex:1;min-width:180px;">
@@ -1992,21 +2006,18 @@
   })
 
   teamList.addEventListener('change', async e => {
-    const sel = e.target.closest('.team-country')
-    if (sel) {
-      const row = sel.closest('.team-row')
-      const res = await callTeam('set_country', { userId: row.dataset.id, country: sel.value })
-      if (res) showToast('Country updated')
-      await loadTeam()
-      return
-    }
-    const brandSel = e.target.closest('.team-brand')
-    if (brandSel) {
-      const row = brandSel.closest('.team-row')
-      const res = await callTeam('set_brand', { userId: row.dataset.id, brand: brandSel.value })
-      if (res) showToast('Brand updated')
-      await loadTeam()
-    }
+    const pick = e.target.closest('.team-pick')
+    if (!pick || e.target.type !== 'checkbox') return
+    const box = e.target
+    if (box.value === 'all' && box.checked) pick.querySelectorAll('input').forEach(i => { if (i !== box) i.checked = false })
+    else if (box.checked) pick.querySelector('input[value="all"]').checked = false
+    const row = pick.closest('.team-row')
+    const ticked = cls => [...row.querySelectorAll(`.${cls} input:checked`)].map(i => i.value)
+    const countries = ticked('team-country-pick'), brands = ticked('team-brand-pick')
+    if (!countries.length || !brands.length) { box.checked = true; showToast('Choose at least one country and one brand'); return }
+    const res = await callTeam('set_scope', { userId: row.dataset.id, countries, brands })
+    if (res) showToast('Access updated')
+    await loadTeam()
   })
 
   teamList.addEventListener('click', async e => {
