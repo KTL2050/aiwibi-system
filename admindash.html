@@ -1273,6 +1273,7 @@
         thumbnail: sub.thumbnail_url || post.thumbnail || null,
         date: sub.submitted_at,
         views: post.views ?? 0,
+        viewsHidden: post.views == null,
         likes: post.likes ?? null, comments: post.comments ?? null, shares: post.shares ?? null,
         engagements: engagementsOf(post)
       };
@@ -1398,9 +1399,12 @@
         ? escapeHtml(caption)
         : `<span style="color:var(--muted);font-style:italic;">${row.platform === 'tiktok' ? 'TikTok' : 'Instagram'} video</span>`;
       const status = post
-        ? `<span class="status-pill synced">${formatNumber(post.views ?? 0)} views</span>`
+        ? (post.views == null
+            ? `<span class="status-pill synced" title="Instagram doesn't share views for personal accounts">Views hidden</span>`
+            : `<span class="status-pill synced">${formatNumber(post.views)} views</span>`)
         : `<span class="status-pill unsynced">Not synced yet</span>`;
-      const thumbStyle = row.thumbnail_url ? ` style="background-image:url('${escapeHtml(row.thumbnail_url)}')"` : '';
+      const thumbUrl = row.thumbnail_url || post?.thumbnail || null;
+      const thumbStyle = thumbUrl ? ` style="background-image:url('${escapeHtml(thumbUrl)}')"` : '';
 
       return `
         <tr style="cursor:pointer" data-rc="${i}">
@@ -1438,6 +1442,7 @@
         url: post && isCanonicalUrl(post.url) ? post.url : row.video_url,
         thumbnail: row.thumbnail_url || null, date: row.submitted_at,
         views: post?.views ?? null, likes: post?.likes ?? null, comments: post?.comments ?? null, shares: post?.shares ?? null,
+        viewsHidden: !!post && post.views == null,
         engagements: post ? engagementsOf(post) : null
       }], { drift: false, resolveUrl: resolveShortUrl });
       document.getElementById('rc-modal').classList.add('show');

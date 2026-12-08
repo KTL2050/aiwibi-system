@@ -814,6 +814,7 @@
             thumb: c.thumbnail_url,
             stats: stats ? {
               views: stats.views ?? 0,
+              viewsHidden: stats.views == null,
               likes: stats.likes ?? 0,
               comments: stats.comments ?? 0,
               shares: stats.shares ?? 0,
@@ -1009,6 +1010,7 @@
       thumbnail: p.thumb,
       date: p.submittedAt,
       views: p.stats ? p.stats.views : null,
+      viewsHidden: !!p.stats && p.stats.viewsHidden,
       engagements: p.stats ? p.stats.engagements : null,
       likes: p.stats ? p.stats.likes : null,
       comments: p.stats ? p.stats.comments : null,

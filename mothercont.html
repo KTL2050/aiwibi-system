@@ -1354,6 +1354,7 @@
         url: s?.url || resolved[r.video_url] || r.video_url,
         thumbnail: r.thumbnail_url, date: r.submitted_at,
         views: s ? (s.views ?? 0) : null, engagements: s ? engagementsOf(s) : null,
+        viewsHidden: !!s && s.views == null,
         likes: s?.likes ?? null, comments: s?.comments ?? null, shares: s?.shares ?? null
       }
     }), {

@@ -232,7 +232,9 @@ function cardHtml(c, i) {
   const ig = c.platform === 'instagram';
   const flag = FLAGS[String(c.country || '').toLowerCase()];
   const thumb = safeUrl(c.thumbnail);
-  const synced = c.views != null;
+  // viewsHidden: Instagram sent the video's likes but no views (personal account)
+  const hidden = !!c.viewsHidden;
+  const synced = c.views != null || hidden;
   const date = shortDate(c.date);
   return `
     <div class="lv-card">
@@ -254,7 +256,7 @@ function cardHtml(c, i) {
           <span title="Shares"><i class="ti ti-share-3"></i>${stat(c.shares)}</span>
         </div>` : ''}
         <div class="lv-pills">
-          ${synced ? `<span class="lv-pill lv-views"><span class="lv-icon${ig ? ' ig' : ''}"><i class="ti ti-brand-${ig ? 'instagram' : 'tiktok'}"></i></span>${compact(c.views)} <small>views</small></span>
+          ${synced ? `<span class="lv-pill lv-views"${hidden ? ` title="Instagram doesn't share views for personal accounts. Switch to a Creator account and reconnect."` : ''}><span class="lv-icon${ig ? ' ig' : ''}"><i class="ti ti-brand-${ig ? 'instagram' : 'tiktok'}"></i></span>${hidden ? 'Views <small>hidden</small>' : `${compact(c.views)} <small>views</small>`}</span>
           <span class="lv-pill lv-eng">${compact(c.engagements)} <small>engagements</small></span>` : ''}
         </div>
       </div>

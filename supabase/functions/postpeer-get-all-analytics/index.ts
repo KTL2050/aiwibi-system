@@ -483,6 +483,7 @@ Deno.serve(async (req) => {
           shares,
           engagement,
           ...extraMetrics(post),
+          thumbnail: post.thumbnailUrl ?? null,
           url: postUrl,
         })
       }

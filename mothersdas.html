@@ -1325,6 +1325,7 @@
         thumbnail: r.thumbnail_url || stats?.thumbnail || null,
         date: r.submitted_at,
         views: stats ? (stats.views ?? 0) : null,
+        viewsHidden: !!stats && stats.views == null,
         likes: stats?.likes ?? null, comments: stats?.comments ?? null, shares: stats?.shares ?? null,
         engagements: stats ? engagementsOf(stats) : null
       };
