@@ -753,7 +753,7 @@
 
     const { data: profile, error } = await supabase
       .from('profiles')
-      .select('full_name, email, role, country, brand')
+      .select('full_name, email, role, country, brand, admin_countries, admin_brands')
       .eq('id', session.user.id)
       .single();
 
@@ -780,13 +780,13 @@
     const firstName = name.split(' ')[0];
     if (greetingEl) greetingEl.textContent = `Welcome back, ${firstName}! 👋`;
 
-    setupCountryScope(profile.role, profile.country || null);
-    await setupBrandScope(profile.role, profile.brand || null);
+    setupCountryScope(profile.role, profile.country || null, profile.admin_countries || []);
+    await setupBrandScope(profile.role, profile.brand || null, profile.admin_brands || []);
   }
 
   // Brand filter: superadmin picks (same saved choice as the other admin
   // pages); an admin is locked to their own brand.
-  async function setupBrandScope(role, ownBrand) {
+  async function setupBrandScope(role, ownBrand, lists) {
     const chip = document.getElementById('brand-chip');
     const select = document.getElementById('brand-filter');
     if (!chip || !select) return;
@@ -795,7 +795,9 @@
 
     const nameOf = key => list.find(b => b.key === key)?.name || null;
 
-    if (role !== 'superadmin') {
+    // an admin with several (or all) brands gets a working selector, limited to theirs
+    const multi = role !== 'superadmin' && (lists.includes('all') || lists.length > 1);
+    if (role !== 'superadmin' && !multi) {
       activeBrandFilter = ownBrand || 'none';
       const name = nameOf(ownBrand) || 'No brand assigned';
       select.innerHTML = `<option value="${activeBrandFilter}">${name}</option>`;
@@ -805,10 +807,11 @@
       return;
     }
 
+    const shown = role === 'superadmin' || lists.includes('all') ? list : list.filter(b => lists.includes(b.key));
     select.innerHTML = '<option value="all">All brands</option>'
-      + list.map(b => `<option value="${b.key}">${b.name}</option>`).join('');
+      + shown.map(b => `<option value="${b.key}">${b.name}</option>`).join('');
     const saved = localStorage.getItem('lumio_admin_brand_filter');
-    activeBrandFilter = saved === 'all' || list.some(b => b.key === saved) ? saved : 'all';
+    activeBrandFilter = saved === 'all' || shown.some(b => b.key === saved) ? saved : 'all';
     select.value = activeBrandFilter;
     chip.style.display = 'flex';
     setBrandScopeLabel(nameOf(activeBrandFilter));
@@ -828,7 +831,7 @@
     if (el) el.textContent = name ? `the ${name} community` : 'all brands';
   }
 
-  function setupCountryScope(role, ownCountry) {
+  function setupCountryScope(role, ownCountry, lists) {
     adminHomeCountry = ownCountry;
     const chip = document.getElementById('country-chip');
     const select = document.getElementById('country-filter');
@@ -838,7 +841,8 @@
     // Every other admin is always locked to their assigned country —
     // even if it hasn't been set yet, in which case they see no data
     // instead of silently falling back to "All Countries".
-    if (role !== 'superadmin') {
+    const multi = role !== 'superadmin' && (lists.includes('all') || lists.length > 1);
+    if (role !== 'superadmin' && !multi) {
       if (ownCountry) {
         activeCountryFilter = ownCountry;
         select.innerHTML = `<option value="${ownCountry}">${ownCountry === 'uganda' ? '🇺🇬 Uganda' : '🇰🇪 Kenya'}</option>`;
@@ -851,7 +855,12 @@
       return;
     }
 
-    activeCountryFilter = localStorage.getItem('aiwibi_admin_country_filter') || 'all';
+    if (multi && !lists.includes('all')) {
+      select.innerHTML = '<option value="all">All Countries</option>'
+        + lists.map(c => `<option value="${c}">${c === 'uganda' ? '🇺🇬 Uganda' : '🇰🇪 Kenya'}</option>`).join('');
+    }
+    const savedC = localStorage.getItem('aiwibi_admin_country_filter');
+    activeCountryFilter = [...select.options].some(o => o.value === savedC) ? savedC : 'all';
     select.value = activeCountryFilter;
     chip.style.display = 'flex';
 

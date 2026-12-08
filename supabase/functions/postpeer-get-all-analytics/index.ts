@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
 
   const { data: callerProfile } = await supabase
     .from('profiles')
-    .select('role, country, brand')
+    .select('role, country, brand, admin_countries, admin_brands')
     .eq('id', user.id)
     .maybeSingle()
 
@@ -296,27 +296,36 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Forbidden' }, 403)
   }
 
-  // ── Country scoping ──────────────────────────────────────────────
-  // A country-scoped admin is ALWAYS locked to that country, enforced
-  // server-side so it can't be bypassed from the URL. A superadmin
-  // (country is null) may request 'all', 'uganda' or 'kenya'.
+  // ── Country / brand scoping (server-side, can't be bypassed from the URL) ──
+  // Superadmin: whatever is requested. Admin: only their lists (admin_countries /
+  // admin_brands; empty = their own country/brand; ['all'] = every one).
   const reqUrl = new URL(req.url)
   const requestedCountry = (reqUrl.searchParams.get('country') || 'all').toLowerCase()
-  const effectiveCountry = callerProfile.country || requestedCountry
-
-  // ── Brand scoping ────────────────────────────────────────────────
-  // An admin is ALWAYS locked to their own brand (server-side, can't be
-  // bypassed from the URL); the superadmin may request 'all' or one brand.
   const requestedBrand = (reqUrl.searchParams.get('brand') || 'all').toLowerCase()
-  const effectiveBrand = callerProfile.role === 'superadmin'
-    ? requestedBrand
-    : (callerProfile.brand || 'none')
+  const isSuper = callerProfile.role === 'superadmin'
+  const allowedOf = (list: any, single: any): string[] | null => {
+    if (isSuper) return null
+    const l = Array.isArray(list) && list.length ? list : (single ? [single] : [])
+    return l.includes('all') ? null : l
+  }
+  const allowedC = allowedOf(callerProfile.admin_countries, callerProfile.country)
+  const allowedB = allowedOf(callerProfile.admin_brands, callerProfile.brand)
+  const pick = (allowed: string[] | null, requested: string) =>
+    allowed === null ? requested
+    : allowed.length === 0 ? 'none'
+    : allowed.length === 1 ? allowed[0]
+    : allowed.includes(requested) ? requested : 'all'
+  const effectiveCountry = pick(allowedC, requestedCountry)
+  const effectiveBrand = pick(allowedB, requestedBrand)
+  // "all" for an admin with a partial list = all of THEIR countries/brands
+  const countryIn = effectiveCountry === 'all' && allowedC ? allowedC : null
+  const brandIn = effectiveBrand === 'all' && allowedB ? allowedB : null
 
   const emptyBody = {
     mothers: [], allPosts: [], summary: emptySummary(),
     country: effectiveCountry, brand: effectiveBrand, stale: false, lastUpdated: null,
   }
-  if (effectiveBrand === 'none') return jsonResponse(emptyBody)
+  if (effectiveBrand === 'none' || effectiveCountry === 'none') return jsonResponse(emptyBody)
 
   const { data: accountsRaw, error: accountsError } = await supabase
     .from('social_accounts')
@@ -327,10 +336,12 @@ Deno.serve(async (req) => {
   }
 
   let accounts = accountsRaw
-  if (effectiveCountry !== 'all' || effectiveBrand !== 'all') {
+  if (effectiveCountry !== 'all' || effectiveBrand !== 'all' || countryIn || brandIn) {
     let q = supabase.from('profiles').select('id').eq('role', 'mother')
     if (effectiveCountry !== 'all') q = q.eq('country', effectiveCountry)
+    else if (countryIn) q = q.in('country', countryIn)
     if (effectiveBrand !== 'all') q = q.eq('brand', effectiveBrand)
+    else if (brandIn) q = q.in('brand', brandIn)
     const { data: countryMothers } = await q
     const allowedIds = new Set((countryMothers || []).map((p: any) => p.id))
     accounts = accountsRaw.filter((a: any) => allowedIds.has(a.user_id))
@@ -342,7 +353,10 @@ Deno.serve(async (req) => {
 
   const today = new Date().toISOString().split('T')[0]
   // Brand is part of the key, so one brand's numbers are never served to another.
-  const CACHE_KEY = `admin:all:${effectiveCountry}:${effectiveBrand}:${today}`
+  // an admin's "all of mine" gets its own key, never the superadmin's full "all"
+  const keyC = countryIn ? [...countryIn].sort().join('+') : effectiveCountry
+  const keyB = brandIn ? [...brandIn].sort().join('+') : effectiveBrand
+  const CACHE_KEY = `admin:all:${keyC}:${keyB}:${today}`
 
   // Today's fresh result already built? Serve it.
   const { data: cached } = await db

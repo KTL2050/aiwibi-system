@@ -54,12 +54,12 @@ function renderChip(scope) {
   const chip = document.createElement('div');
   chip.className = 'lc-chip';
   chip.id = 'lc-chip';
-  const options = scope.isSuper ? ['uganda', 'kenya', 'all'] : [scope.country];
+  const options = scope.pickCountry ? [...scope.allowedCountries, 'all'] : [scope.country];
   chip.innerHTML = `<i class="ti ti-map-pin" style="font-size:13px"></i>
-    <select aria-label="Country"${scope.isSuper ? '' : ' disabled'}>
+    <select aria-label="Country"${scope.pickCountry ? '' : ' disabled'}>
       ${options.map(c => `<option value="${c}"${c === scope.country ? ' selected' : ''}>${LABELS[c] || c}</option>`).join('')}
     </select>`;
-  if (scope.isSuper) {
+  if (scope.pickCountry) {
     chip.querySelector('select').addEventListener('change', e => {
       save(e.target.value);
       window.location.reload();
@@ -74,14 +74,14 @@ function renderBrandChip(scope) {
   const chip = document.createElement('div');
   chip.className = 'lc-chip';
   chip.id = 'lb-chip';
-  const options = scope.isSuper
-    ? [['all', 'All brands'], ...BRANDS.map(b => [b.key, b.name])]
+  const options = scope.pickBrand
+    ? [['all', 'All brands'], ...BRANDS.filter(b => scope.allowedBrands.includes(b.key)).map(b => [b.key, b.name])]
     : [[scope.brand, brandLabel(scope.brand)]];
   chip.innerHTML = `<i class="ti ti-building-store" style="font-size:13px"></i>
-    <select aria-label="Brand"${scope.isSuper ? '' : ' disabled'}>
+    <select aria-label="Brand"${scope.pickBrand ? '' : ' disabled'}>
       ${options.map(([v, l]) => `<option value="${v}"${v === scope.brand ? ' selected' : ''}>${l}</option>`).join('')}
     </select>`;
-  if (scope.isSuper) {
+  if (scope.pickBrand) {
     chip.querySelector('select').addEventListener('change', e => {
       save(e.target.value, BRAND_KEY);
       window.location.reload();
@@ -96,35 +96,46 @@ function renderBrandChip(scope) {
  */
 export async function initCountry(supabase) {
   const { data: { session } } = await supabase.auth.getSession();
-  let role = null, own = null, ownBrand = null;
+  let role = null, own = null, ownBrand = null, ownCountries = null, ownBrands = null;
   if (session) {
-    const { data } = await supabase.from('profiles').select('role, country, brand').eq('id', session.user.id).maybeSingle();
+    const { data } = await supabase.from('profiles').select('role, country, brand, admin_countries, admin_brands').eq('id', session.user.id).maybeSingle();
     role = data?.role || null;
     own = data?.country || null;
     ownBrand = data?.brand || null;
+    ownCountries = data?.admin_countries || null;
+    ownBrands = data?.admin_brands || null;
   }
   const isSuper = role === 'superadmin';
+  // Admins may have several (or all) countries/brands (admin_countries / admin_brands;
+  // empty = their own one). With more than one they get a working selector, like the superadmin.
+  const listOf = (l, single) => (l && l.length) ? l : (single ? [single] : []);
+  const cList = isSuper ? ['all'] : listOf(ownCountries, own);
+  const allowedCountries = cList.includes('all') ? ['uganda', 'kenya'] : cList;
+  const pickCountry = isSuper || allowedCountries.length > 1;
   let country;
-  if (isSuper) {
+  if (pickCountry) {
     const saved = readSaved();
-    country = ['all', 'uganda', 'kenya'].includes(saved) ? saved : 'all';
+    country = saved === 'all' || allowedCountries.includes(saved) ? saved : 'all';
   } else {
-    country = own || 'none';
+    country = allowedCountries[0] || 'none';
   }
 
   // Brand: superadmin picks (saved, shared by all admin pages); admin is locked to their own.
   const { data: brands } = await supabase.from('brands').select('key, name').order('sort_order');
   BRANDS = brands || [];
+  const bList = isSuper ? ['all'] : listOf(ownBrands, ownBrand);
+  const allowedBrands = bList.includes('all') ? BRANDS.map(b => b.key) : bList;
+  const pickBrand = isSuper || allowedBrands.length > 1;
   let brand;
-  if (isSuper) {
+  if (pickBrand) {
     const savedBrand = readSaved(BRAND_KEY);
-    brand = savedBrand === 'all' || BRANDS.some(b => b.key === savedBrand) ? savedBrand : 'all';
+    brand = savedBrand === 'all' || allowedBrands.includes(savedBrand) ? savedBrand : 'all';
   } else {
-    brand = ownBrand || 'none';
+    brand = allowedBrands[0] || 'none';
   }
   currentBrand = brand;
 
-  const scope = { role, country, brand, isSuper };
+  const scope = { role, country, brand, isSuper, pickCountry, pickBrand, allowedCountries, allowedBrands };
   renderChip(scope);
   renderBrandChip(scope);
   return scope;
