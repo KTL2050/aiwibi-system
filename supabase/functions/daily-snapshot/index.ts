@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
 
   // 1) Today: one (shared, cached) fetch per active account → snapshot rows.
   let todayRows = 0, failed = 0
-  const payloads = await pMap(toFetch, 6, (a: any) => getAccountAnalytics(db, a, today, POSTPEER_KEY))
+  const payloads = await pMap(toFetch, 3, (a: any) => getAccountAnalytics(db, a, today, POSTPEER_KEY))
   const rows: any[] = []
   toFetch.forEach((a: any, i: number) => {
     if (!payloads[i]) { failed++; return }

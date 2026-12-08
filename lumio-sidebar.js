@@ -127,6 +127,12 @@ function setupShortGreeting() {
   new MutationObserver(sync).observe(el, { childList: true, characterData: true, subtree: true });
 }
 
+// Re-count the sidebar points (used after the hashtag check finds a video).
+export async function refreshMotherPoints(supabase) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) await loadMotherPoints(supabase, session.user.id);
+}
+
 export async function initSidebar(supabase) {
   setupProfileMenu();
   setupShortGreeting();

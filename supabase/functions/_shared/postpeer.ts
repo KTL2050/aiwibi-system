@@ -25,9 +25,16 @@ export async function fetchAccountPosts(accountId: string, platform: string, key
   const headers = { 'x-access-key': key, 'Content-Type': 'application/json' }
 
   // 1) Sync recent posts (PostPeer pulls up to 50 and stores them; existing ones update).
-  const sync = await call(`${API}/posts/sync-external`, {
+  const syncOnce = () => call(`${API}/posts/sync-external`, {
     method: 'POST', headers, body: JSON.stringify({ accountId }),
   })
+  let sync = await syncOnce()
+  // rate limited ("retry in 26 seconds"): wait as told, then try once more
+  const wait = Number(String(sync?.message ?? '').match(/retry in (\d+) second/i)?.[1])
+  if (!sync?.success && wait) {
+    await new Promise(r => setTimeout(r, Math.min(wait, 60) * 1000 + 500))
+    sync = await syncOnce()
+  }
   if (!sync?.success) return { success: false, step: 'sync', message: sync?.message ?? null }
 
   // 2) List the account's stored posts with live metrics: last 12 months, up to 100.

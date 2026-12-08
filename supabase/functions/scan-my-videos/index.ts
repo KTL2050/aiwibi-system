@@ -69,6 +69,8 @@ Deno.serve(async (req) => {
   }
   // her own dashboard result for today is rebuilt on next load
   await db.from('analytics_cache').delete().eq('cache_key', `user:${user.id}:${today}`)
+  // new videos: admins' Creators page for today is rebuilt on next load (account data is cached, so no extra credits)
+  if (found > 0) await db.from('analytics_cache').delete().like('cache_key', `admin:all:%:${today}`)
   // nothing could be checked (PostPeer down / credits out): let her retry
   if (failed === list.length) {
     await db.from('analytics_cache').delete().eq('cache_key', SCAN_KEY)

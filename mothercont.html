@@ -1702,7 +1702,7 @@ const res = await fetch(`${SUPABASE_URL}/functions/v1/oembed-preview`, {
 
   loadSubmittedContent()
   import('./lumio-hashtag.js')
-    .then(m => m.renderHashtagCard(supabase, document.getElementById('hashtag-card'), { onFound: () => loadSubmittedContent() }))
+    .then(m => m.renderHashtagCard(supabase, document.getElementById('hashtag-card'), { onFound: () => { loadSubmittedContent(); import('./lumio-sidebar.js').then(s => s.refreshMotherPoints(supabase)); } }))
     .then(shown => { if (shown) document.getElementById('link-intro').style.display = 'block' })
 
   /* ══════════ VIDEO IDEAS ══════════ */

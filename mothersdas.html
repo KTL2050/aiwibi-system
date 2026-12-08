@@ -1593,7 +1593,7 @@
   checkMissingSocialConnections();
   checkConnectionHealth();
   import('./lumio-hashtag.js').then(m => m.renderHashtagCard(supabase, document.getElementById('hashtag-card'), {
-    onFound: () => { loadRealAnalytics().then(() => { loadRecentSubmittedContent(); loadMyVideos(); }); loadLinksSubmittedStat(); loadRewardsSummary(); }
+    onFound: () => { loadRealAnalytics().then(() => { loadRecentSubmittedContent(); loadMyVideos(); }); loadLinksSubmittedStat(); loadRewardsSummary(); import('./lumio-sidebar.js').then(m => m.refreshMotherPoints(supabase)); }
   }));
 </script>
   <script>
