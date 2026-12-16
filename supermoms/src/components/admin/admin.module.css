@@ -49,6 +49,7 @@
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 22px; }
 .wordmark { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.6px; display: inline-flex; align-items: center; }
 .wordmark i { width: 7px; height: 7px; border-radius: 50%; background: var(--marigold); display: inline-block; margin: 8px 0 0 1px; }
+.logo { height: 30px; width: auto; display: block; }
 .brandTag {
   font-size: 10px;
   font-weight: 600;

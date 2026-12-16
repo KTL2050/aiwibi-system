@@ -97,7 +97,8 @@ export function AdminShell({ section, title, sub, action, children }: {
 
       <aside id="admin-menu" className={`${s.side} ${menuOpen ? s.sideOpen : ''}`} aria-label="Admin menu">
         <div className={s.brand}>
-          <span className={s.wordmark}>lumio<i aria-hidden="true" /></span> <span className={s.brandTag}>Admin</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={s.logo} src="/sm/lumio-logo-white.png" alt="Lumio" width={596} height={183} /> <span className={s.brandTag}>Admin</span>
           <button type="button" className={s.closeBtn} onClick={() => setMenuOpen(false)} aria-label="Close menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
