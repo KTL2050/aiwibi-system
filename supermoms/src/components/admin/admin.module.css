@@ -46,7 +46,7 @@
   scrollbar-width: none; /* the menu still scrolls on short screens, without the grey bar */
 }
 .side::-webkit-scrollbar { display: none; }
-.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 22px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 20px; margin: 0 -14px 14px; padding-left: 22px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
 .wordmark { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.6px; display: inline-flex; align-items: center; }
 .wordmark i { width: 7px; height: 7px; border-radius: 50%; background: var(--marigold); display: inline-block; margin: 8px 0 0 1px; }
 .logo { height: 30px; width: auto; display: block; }
@@ -164,7 +164,7 @@
   .sideOpen { transform: none; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(29, 18, 49, 0.4); animation: fadeIn 200ms ease both; }
   @keyframes fadeIn { from { opacity: 0; } }
-  .brand { padding: 2px 4px 18px 8px; }
+  .brand { padding: 2px 4px 18px 22px; }
   .closeBtn { display: flex; margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--navy-2); color: #fff; align-items: center; justify-content: center; cursor: pointer; }
   .navItem { min-height: 48px; font-size: 15px; }
 
