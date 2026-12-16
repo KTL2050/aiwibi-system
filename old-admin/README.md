@@ -8,5 +8,9 @@ Reports page (/sm/admin/reports/, Creators tab).
 `adminreward.html` too: /adminreward now redirects to the new Rewards page
 (/sm/admin/rewards/). Adding and editing rewards stays on Adminsettings.html
 until the new Settings is built.
+`Adminsettings.html` followed (stage 4, same day): every spelling of
+/adminsettings now redirects to the new Settings page (/sm/admin/settings/).
+Dropped on purpose: old Basic campaigns + banners, Campaign defaults, Scoring
+weights (never saved). The old Basic campaigns stay in the `campaigns` table.
 
 Kept rather than deleted: deleting them is Ivan's call.

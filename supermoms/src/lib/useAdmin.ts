@@ -33,7 +33,8 @@ export function useAdmin(): State {
     let cancelled = false;
     (async () => {
       if ((process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SM_PREVIEW === '1') && new URLSearchParams(window.location.search).get('demo')) {
-        setState({ status: 'ready', admin: DEMO_ADMIN });
+        // ?demo=1&super=1 previews the superadmin's view (Team, brand hashtags).
+        setState({ status: 'ready', admin: new URLSearchParams(window.location.search).get('super') ? { ...DEMO_ADMIN, role: 'superadmin', brands: [...BRANDS] } : DEMO_ADMIN });
         return;
       }
       try {

@@ -40,10 +40,12 @@
 /adminreport.html         /sm/admin/reports/  301!
 /adminreport              /sm/admin/reports/  301!
 
-# Settings: the file is "Adminsettings.html" (capital A) but links say
-# "adminsettings.html" — both spellings land on the file's own name.
-/Adminsettings.html       /Adminsettings      301!
-/adminsettings.html       /Adminsettings      301!
+# Settings moved into Lumio Admin (old file kept in old-admin/). Every spelling
+# the old links used lands on the new Settings page.
+/Adminsettings.html       /sm/admin/settings/ 301!
+/adminsettings.html       /sm/admin/settings/ 301!
+/Adminsettings            /sm/admin/settings/ 301!
+/adminsettings            /sm/admin/settings/ 301!
 
 # Super Moms app (Next.js, served from /sm): notification links land on the new pages
 /sm-brief.html            /sm/brief/            301

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Avatar, Button, Card, Pill, Skeleton, StarIcon } from '@/components/ui';
@@ -13,8 +14,7 @@ import s from './page.module.css';
   Rewards (it replaces the old Lumio admin Rewards page): the points moms hold,
   their reward requests (mark delivered, or restore the points), the reward
   catalogue (turn a reward on or off, or remove it) and the top creators by points.
-  Adding a reward and editing its title, points or photo stay on the old Settings
-  page until the new Settings is built.
+  Adding a reward and editing its title, points or photo are on Settings > Rewards catalogue.
 
   Points work exactly as on the moms' Rewards page: 100 points for every different
   video link she submitted (links and hashtag videos), minus the points of her
@@ -22,7 +22,6 @@ import s from './page.module.css';
 */
 
 const POINTS_PER_LINK = 100;
-const SETTINGS_REWARDS = '/Adminsettings?section=rewards';
 
 interface RMom {
   id: string; full_name: string | null; email: string | null; country: string | null; brand: string | null;
@@ -228,7 +227,7 @@ function Rewards({ admin }: { admin: AdminProfile }) {
         <Card className={s.section}>
           <div className={s.sectionHead}>
             <h2>Reward catalogue</h2>
-            <a className={s.addLink} href={SETTINGS_REWARDS}>+ Add or edit rewards ↗</a>
+            <Link className={s.addLink} href={`/admin/settings/?tab=rewards${demo ? '&demo=1' : ''}`}>+ Add or edit rewards</Link>
           </div>
           <div className={s.tools}>
             <input className={s.search} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search rewards" aria-label="Search rewards" />

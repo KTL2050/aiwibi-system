@@ -9,11 +9,11 @@ import { LOGIN } from '@/lib/useSuperMom';
 import { AdminBell, useAdminNotices } from './AdminBell';
 import s from './admin.module.css';
 
-export type AdminSection = 'dashboard' | 'campaigns' | 'review' | 'payments' | 'members' | 'reports' | 'rewards';
+export type AdminSection = 'dashboard' | 'campaigns' | 'review' | 'payments' | 'members' | 'reports' | 'rewards' | 'settings';
 
 // `old: true` = still on the old Lumio admin page until its new version is built
 // (a full page load to the site root, outside this app).
-type NavItem = { key: AdminSection | 'old-settings'; label: string; href: string; old?: boolean };
+type NavItem = { key: AdminSection; label: string; href: string; old?: boolean };
 const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'Lumio',
@@ -22,7 +22,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'members', label: 'Members', href: '/admin/members/' },
       { key: 'reports', label: 'Reports', href: '/admin/reports/' },
       { key: 'rewards', label: 'Rewards', href: '/admin/rewards/' },
-      { key: 'old-settings', label: 'Settings', href: '/Adminsettings', old: true },
+      { key: 'settings', label: 'Settings', href: '/admin/settings/' },
     ],
   },
   {
