@@ -775,7 +775,10 @@
       .limit(1);
 
     if (accounts && accounts.length > 0) {
-      window.location.href = 'mothersdas.html';
+      // A Super Mom starts in the Super Moms area (normal Lumio stays one tap away: Me → Back to Lumio)
+      const { data: member } = await supabaseClient
+        .from('sm_members').select('level').eq('user_id', userId).maybeSingle();
+      window.location.href = member && member.level === 'super_mom' ? '/sm/' : 'mothersdas.html';
     } else {
       window.location.href = 'onboarding-step1.html';
     }
