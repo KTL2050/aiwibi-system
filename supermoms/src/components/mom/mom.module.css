@@ -46,12 +46,13 @@ body:has(.frame) :global(.phone) { padding-bottom: 48px; }
 
 @media (max-width: 860px) {
   .bellDesk { display: none; }
-  .mbar { display: flex; align-items: center; gap: 8px; position: fixed; top: 0; left: 0; right: 0; z-index: 30; height: 56px; padding: 0 8px 0 4px; background: var(--plum); color: #fff; }
-  .menuBtn { width: 44px; height: 44px; border: 0; background: none; color: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-  .menuBtn:active { background: var(--plum-2); }
+  .mbar { display: flex; align-items: center; gap: 8px; position: fixed; top: 0; left: 0; right: 0; z-index: 30; height: 56px; padding: 0 8px 0 4px; background: rgba(245, 242, 250, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid #ece7f4; color: var(--plum); }
+  .menuBtn { width: 44px; height: 44px; border: 0; background: none; color: var(--plum); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .menuBtn:active { background: #ece7f4; }
   .menuBtn:focus-visible { outline: 3px solid var(--marigold); }
-  .mlogo { height: 24px; width: auto; display: block; margin-right: auto; }
-  .mbar .bell { color: #fff; }
+  .mspace { flex: 1; }
+  .mbar .bell { color: var(--plum); }
+  .mbar .bellCount { border-color: #f5f2fa; }
 
   /* the side menu becomes a drawer that slides in from the left */
   .side { width: min(300px, 84vw); transform: translateX(-104%); transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow: 20px 0 50px -20px rgba(29, 18, 49, 0.5); padding-top: calc(14px + env(safe-area-inset-top)); }

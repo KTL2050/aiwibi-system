@@ -56,13 +56,12 @@ export function MomMenu({ active }: { active?: MomKey }) {
 
   return (
     <div className={s.frame}>
-      {/* Phone only: top bar with the menu button, the logo and the bell */}
+      {/* Phone only: light top bar with the menu button and the bell (the logo stays in the menu) */}
       <header className={s.mbar}>
         <button type="button" className={s.menuBtn} onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="mom-menu">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={s.mlogo} src="/sm/lumio-logo-white.png" alt="Lumio" width={596} height={183} />
+        <span className={s.mspace} />
         <Bell unread={unread} className={s.bell} />
       </header>
       {open && <div className={s.scrim} onClick={() => setOpen(false)} aria-hidden="true" />}
