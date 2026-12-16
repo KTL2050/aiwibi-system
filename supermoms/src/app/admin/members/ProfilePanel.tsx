@@ -8,7 +8,7 @@ import { shortDate } from '@/lib/types';
 import { VideoGrid } from './VideoGrid';
 import s from './ProfilePanel.module.css';
 
-export interface PanelCreator { id: string; full_name: string | null; email: string | null; country: string | null; created_at: string }
+export interface PanelCreator { id: string; full_name: string | null; email: string | null; country: string | null; created_at: string; avatar_url?: string | null }
 export interface PanelMember { level: 'super_mom' | 'basic'; upgraded_at: string; downgraded_at: string | null }
 
 export type Platform = 'instagram' | 'tiktok';
@@ -113,6 +113,7 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
   }, [onClose]);
 
   const acc = tab ? profile?.accounts[tab] : undefined;
+  const pic = creator.avatar_url || acc?.photo || null; // her own upload first, then the account photo
   const posts = acc?.posts ?? [];
   const likes = sum(posts, 'likes');
   const views = sum(posts, 'views');
@@ -136,7 +137,7 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
         <div className={s.head}>
           <span className={`${s.ring} ${isSuper ? '' : s.ringBasic}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {acc?.photo && acc.photo !== badPhoto ? <img src={acc.photo} alt="" onError={() => setBadPhoto(acc.photo)} /> : <span className={s.initials}>{initials(creator.full_name)}</span>}
+            {pic && pic !== badPhoto ? <img src={pic} alt="" onError={() => setBadPhoto(pic)} /> : <span className={s.initials}>{initials(creator.full_name)}</span>}
           </span>
           <div className={s.counts}>
             <div><div className={s.countValue}>{profile ? posts.length : '–'}</div><div className={s.countLabel}>videos</div></div>
@@ -170,7 +171,7 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
             ))}
           </div>
         )}
-        {!demo && profile && (!acc?.handle || !acc?.photo) && <p className={s.note}>Photo and @username show once Lumio saves them from the connected account (overnight).</p>}
+        {!demo && profile && (!acc?.handle || !pic) && <p className={s.note}>Photo and @username show once Lumio saves them from the connected account (overnight).</p>}
 
         {error ? <div className={s.fail}>Couldn&apos;t load her numbers: {error}</div> : !profile ? (
           <div className={s.loading}><Skeleton height={120} /><Skeleton height={220} /></div>

@@ -8,6 +8,13 @@
 }
 .face img, .initials { width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--mist); object-fit: cover; display: block; }
 .initials { display: flex; align-items: center; justify-content: center; background: var(--violet-soft); color: var(--violet); font-family: var(--display); font-size: 34px; font-weight: 700; }
+.faceBtn { border: 0; cursor: pointer; display: block; }
+.faceBtn:disabled { opacity: 0.6; cursor: progress; }
+.faceBtn:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
+.photoLinks { display: flex; gap: 16px; justify-content: center; margin-top: 10px; }
+.photoLink { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--violet); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.photoLink:disabled { color: var(--ink-2); text-decoration: none; cursor: progress; }
+.photoError { font-size: 13px; color: #b3261e; margin-top: 6px; }
 .name { font-size: 30px; font-weight: 700; letter-spacing: -1px; margin-top: 14px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--marigold-deep); background: var(--marigold-soft); padding: 5px 12px; border-radius: 999px; }
 .place { font-size: 13px; color: var(--ink-2); margin-top: 8px; }

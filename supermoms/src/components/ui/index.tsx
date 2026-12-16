@@ -37,10 +37,12 @@ export function initials(name?: string | null) {
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
 }
 
-export function Avatar({ name, size = 44, gold }: { name?: string | null; size?: number; gold?: boolean }) {
+export function Avatar({ name, size = 44, gold, photo }: { name?: string | null; size?: number; gold?: boolean; photo?: string | null }) {
+  const [bad, setBad] = React.useState<string | null>(null); // a broken photo link falls back to initials
   const inner = (
     <span className={s.avatar} style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }} aria-hidden="true">
-      {initials(name)}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {photo && photo !== bad ? <img src={photo} alt="" className={s.avatarImg} onError={() => setBad(photo)} /> : initials(name)}
     </span>
   );
   return gold ? <span className={s.avatar_ring}>{inner}</span> : inner;

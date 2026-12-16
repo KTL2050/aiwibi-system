@@ -6,6 +6,7 @@
      · Mother: a points card with her balance and tier (same sums as Rewards).
      · Admin: a red count on Rewards for redemptions not yet delivered.
      · Brand: the person's brand logo and name (see applyBrand).
+     · Photo: the person's picture in the round avatar, and Change / Remove photo.
 
    Each page passes in the Supabase client it already has, so no keys live here:
 
@@ -149,6 +150,128 @@ async function enableSuperMoms(supabase, role, userId) {
   });
 }
 
+// Profile photo: the round picture shows the person's own upload, else (for
+// creators) the photo of their connected TikTok, then Instagram, account, else
+// the page's initial. "Change photo" above Logout picks a new one; "Remove
+// photo" goes back to the account photo. Photos are cut square, shrunk to
+// 512px and stored in avatars/<user id>/ (see supabase/profile_photos.sql).
+const AVATAR_PX = 512;
+
+function photoLoads(url) {
+  return new Promise(resolve => {
+    if (!url) return resolve(false);
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    img.src = url;
+  });
+}
+
+function showAvatar(url) {
+  document.querySelectorAll('.user-avatar').forEach(el => {
+    // The initial stays in the page (pages rewrite it), just hidden behind the photo.
+    el.style.background = url ? `center / cover no-repeat url("${url.replace(/"/g, '%22')}")` : '';
+    el.style.color = url ? 'transparent' : '';
+  });
+}
+
+async function shrinkPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const side = Math.min(bmp.width, bmp.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = Math.min(AVATAR_PX, side);
+  canvas.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not read that photo'))), 'image/jpeg', 0.85));
+}
+
+// Removes every photo in her folder except `keep`.
+async function clearOldPhotos(supabase, userId, keep) {
+  const { data } = await supabase.storage.from('avatars').list(userId);
+  const old = (data || []).map(f => `${userId}/${f.name}`).filter(p => p !== keep);
+  if (old.length) await supabase.storage.from('avatars').remove(old);
+}
+
+async function uploadPhoto(supabase, userId, file) {
+  const blob = await shrinkPhoto(file);
+  const path = `${userId}/${Date.now()}.jpg`;
+  const up = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' });
+  if (up.error) throw up.error;
+  const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId);
+  if (error) throw error;
+  await clearOldPhotos(supabase, userId, path);
+  return url;
+}
+
+function sidebarLink(icon, text) {
+  const a = document.createElement('a');
+  a.href = '#';
+  a.className = 'nav-item';
+  a.style.marginTop = '6px';
+  a.innerHTML = `<i class="ti ${icon}"></i> <span>${text}</span>`;
+  return a;
+}
+
+async function setupProfilePhoto(supabase, role, userId) {
+  const [me, social] = await Promise.all([
+    supabase.from('profiles').select('avatar_url').eq('id', userId).maybeSingle(),
+    role === 'mother'
+      ? supabase.from('social_accounts').select('platform, avatar_url').eq('user_id', userId).not('avatar_url', 'is', null)
+      : Promise.resolve({ data: [] })
+  ]);
+  const accounts = social.data || [];
+  const accountPhoto = (accounts.find(a => a.platform === 'tiktok') || accounts[0] || {}).avatar_url || null;
+  let own = (me.data && me.data.avatar_url) || null;
+
+  const logout = document.querySelector('.sidebar .sidebar-bottom #logout-link');
+  let change = null, remove = null;
+  if (logout) {
+    change = sidebarLink('ti-camera', 'Change photo');
+    remove = sidebarLink('ti-photo-x', 'Remove photo');
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.hidden = true;
+    logout.before(change, remove, input);
+
+    const label = change.querySelector('span');
+    change.addEventListener('click', e => { e.preventDefault(); input.click(); });
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      label.textContent = 'Saving photo…';
+      try {
+        own = await uploadPhoto(supabase, userId, file);
+        await render();
+      } catch (e) {
+        console.error('Photo:', e);
+        alert('Could not save that photo. Please try a different one.');
+      } finally {
+        label.textContent = 'Change photo';
+      }
+    });
+    remove.addEventListener('click', async e => {
+      e.preventDefault();
+      const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId);
+      if (error) { alert('Could not remove your photo. Please try again.'); return; }
+      own = null;
+      await render();
+      clearOldPhotos(supabase, userId, null);
+    });
+  }
+
+  async function render() {
+    if (remove) remove.style.display = own ? '' : 'none';
+    for (const url of [own, accountPhoto]) {
+      if (await photoLoads(url)) { showAvatar(url); return; }
+    }
+    showAvatar(null);
+  }
+  await render();
+}
+
 // Re-count the sidebar points (used after the hashtag check finds a video).
 export async function refreshMotherPoints(supabase) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -183,5 +306,10 @@ export async function initSidebar(supabase) {
     await enableSuperMoms(supabase, role, session.user.id);
   } catch (e) {
     console.error('Sidebar:', e);
+  }
+  try {
+    await setupProfilePhoto(supabase, role, session.user.id);
+  } catch (e) {
+    console.error('Sidebar photo:', e);
   }
 }

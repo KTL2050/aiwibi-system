@@ -47,6 +47,7 @@
 .step_done { background: var(--brand); }
 .step_attention { background: var(--amber); }
 
+.avatarImg { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .avatar {
   border-radius: 50%;
   display: flex;

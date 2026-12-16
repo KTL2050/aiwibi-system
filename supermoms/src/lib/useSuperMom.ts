@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getSupabase } from './supabase';
+import { pickPhoto } from './photo';
 import type { Invitation, Payment } from './types';
 
 // Basic Lumio pages live at the site root, outside the /sm app.
@@ -12,6 +13,8 @@ export interface SuperMomData {
   userId: string;
   fullName: string | null;
   photoUrl?: string | null;
+  /** Her own uploaded photo (null when the picture comes from her account or initials). */
+  ownPhotoUrl?: string | null;
   country: string | null;
   invitations: Invitation[];
   payments: Payment[];
@@ -55,14 +58,14 @@ export function useSuperMom(): State {
         if (!session) { window.location.replace(LOGIN); return; }
         const uid = session.user.id;
 
-        const { data: profile } = await sb.from('profiles').select('full_name, role, country').eq('id', uid).maybeSingle();
+        const { data: profile } = await sb.from('profiles').select('full_name, role, country, avatar_url').eq('id', uid).maybeSingle();
         if (profile?.role === 'admin' || profile?.role === 'superadmin') { window.location.replace('/admindash'); return; }
 
         const { data: isSm, error: smErr } = await sb.rpc('sm_is_super_mom');
         if (smErr) throw smErr;
         if (!isSm) { window.location.replace(BASIC_DASHBOARD); return; }
 
-        const [inv, pay] = await Promise.all([
+        const [inv, pay, acc] = await Promise.all([
           sb.from('sm_invitations')
             .select('id, campaign_id, status, post_url, posted_at, bonus_locks_at, campaign:sm_campaigns(*)')
             .neq('status', 'cancelled')
@@ -70,6 +73,7 @@ export function useSuperMom(): State {
           sb.from('sm_payments')
             .select('id, invitation_id, kind, amount, currency, status, due_date, paid_at, reference')
             .order('created_at', { ascending: false }),
+          sb.from('social_accounts').select('platform, avatar_url').eq('user_id', uid),
         ]);
         if (inv.error) throw inv.error;
         if (pay.error) throw pay.error;
@@ -80,6 +84,8 @@ export function useSuperMom(): State {
             data: {
               userId: uid,
               fullName: profile?.full_name ?? null,
+              photoUrl: pickPhoto(profile?.avatar_url, acc.error ? [] : acc.data ?? []),
+              ownPhotoUrl: profile?.avatar_url ?? null,
               country: profile?.country ?? null,
               invitations: (inv.data ?? []) as unknown as Invitation[],
               payments: (pay.data ?? []) as Payment[],

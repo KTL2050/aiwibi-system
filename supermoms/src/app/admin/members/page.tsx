@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Avatar, Button, Card, Pill, Skeleton, StarIcon } from '@/components/ui';
+import { pickPhoto } from '@/lib/photo';
 import { getSupabase } from '@/lib/supabase';
 import { titleCase, type AdminProfile } from '@/lib/useAdmin';
 import { shortDate } from '@/lib/types';
@@ -16,6 +17,10 @@ interface Creator {
   country: string | null;
   brand: string | null;
   created_at: string;
+  /** Her own uploaded photo. */
+  avatar_url?: string | null;
+  /** What her round picture shows: her upload, else her account photo. */
+  photo?: string | null;
 }
 interface Member {
   user_id: string;
@@ -77,7 +82,7 @@ function MemberRow({ creator, member, social, open, demo, adminId, onChange, onO
     <div className={s.rowWrap}>
       <div className={s.row}>
         <button type="button" className={`${s.who} ${s.whoBtn}`} onClick={onOpen} aria-label={`Open ${creator.full_name ?? 'creator'}'s profile`}>
-          <Avatar name={creator.full_name} size={36} gold={isSuper} />
+          <Avatar name={creator.full_name} size={36} gold={isSuper} photo={creator.photo} />
           <div style={{ minWidth: 0 }}>
             <div className={s.name}>
               {creator.full_name ?? 'No name'}
@@ -183,9 +188,9 @@ function Members({ admin }: { admin: AdminProfile }) {
     }
     const sb = getSupabase();
     const [c, m, so, inv] = await Promise.all([
-      sb.from('profiles').select('id, full_name, email, country, brand, created_at').eq('role', 'mother').order('full_name'),
+      sb.from('profiles').select('id, full_name, email, country, brand, created_at, avatar_url').eq('role', 'mother').order('full_name'),
       sb.from('sm_members').select('user_id, level, method, upgraded_at, downgraded_at, downgrade_reason, momo_number'),
-      sb.from('social_accounts').select('user_id, platform'),
+      sb.from('social_accounts').select('user_id, platform, avatar_url'),
       sb.from('sm_invitations').select('user_id, status').in('status', OPEN_STATUSES),
     ]);
     if (c.error || m.error) { setError((c.error ?? m.error)!.message); return; }
@@ -193,7 +198,8 @@ function Members({ admin }: { admin: AdminProfile }) {
     (so.data ?? []).forEach((r) => { soc[r.user_id] = [...new Set([...(soc[r.user_id] ?? []), r.platform])]; });
     const opn: Record<string, number> = {};
     (inv.data ?? []).forEach((r) => { opn[r.user_id] = (opn[r.user_id] ?? 0) + 1; });
-    setCreators((c.data ?? []) as Creator[]);
+    const accounts = (so.data ?? []) as { user_id: string; platform: string; avatar_url: string | null }[];
+    setCreators(((c.data ?? []) as Creator[]).map((x) => ({ ...x, photo: pickPhoto(x.avatar_url, accounts.filter((a) => a.user_id === x.id)) })));
     setMembers(Object.fromEntries(((m.data ?? []) as Member[]).map((x) => [x.user_id, x])));
     setSocial(soc);
     setOpen(opn);

@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BottomNav, Card, initials, Skeleton, StarIcon } from '@/components/ui';
+import { removePhoto, uploadPhoto } from '@/lib/photo';
 import { getSupabase } from '@/lib/supabase';
 import { BASIC_DASHBOARD, LOGIN, useSuperMom } from '@/lib/useSuperMom';
 import { money, shortDate, type Momo } from '@/lib/types';
@@ -24,6 +25,12 @@ export default function ProfilePage() {
   const [extra, setExtra] = useState<Extra | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  // Photo changes made on this page (undefined = not changed yet).
+  const [own, setOwn] = useState<string | null | undefined>(undefined);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [badPhoto, setBadPhoto] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -49,6 +56,32 @@ export default function ProfilePage() {
     })();
     return () => { cancelled = true; };
   }, [ready]);
+
+  const choosePhoto = async (file: File | undefined) => {
+    if (!file || !ready) return;
+    setPhotoBusy(true); setPhotoError(null);
+    try {
+      if (ready.demo) setOwn(URL.createObjectURL(file));
+      else setOwn(await uploadPhoto(ready.userId, file));
+    } catch {
+      setPhotoError('Could not save that photo. Please try a different one.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const dropPhoto = async () => {
+    if (!ready) return;
+    setPhotoBusy(true); setPhotoError(null);
+    try {
+      if (!ready.demo) await removePhoto(ready.userId);
+      setOwn(null);
+    } catch {
+      setPhotoError('Could not remove your photo. Please try again.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const signOut = async () => {
     setSigningOut(true);
@@ -76,14 +109,26 @@ export default function ProfilePage() {
   const active = ready.invitations.filter((i) => !['bonus_locked', 'declined', 'cancelled'].includes(i.status)).length;
   const social = ['instagram', 'tiktok'].map((p) => ({ platform: p, account: extra.social.find((a) => a.platform === p) }));
   const momo = extra.momo;
+  const ownPhoto = own === undefined ? ready.ownPhotoUrl ?? null : own;
+  // Her upload, else the account photo the page loaded with (when it wasn't her upload).
+  const accountPhoto = ready.photoUrl && ready.photoUrl !== ready.ownPhotoUrl ? ready.photoUrl : null;
+  const photo = [ownPhoto, accountPhoto].find((u) => u && u !== badPhoto) ?? null;
 
   return (
     <main className="phone">
       <section className={s.hero}>
-        <span className={s.face}>
+        <button type="button" className={`${s.face} ${s.faceBtn}`} onClick={() => fileRef.current?.click()} disabled={photoBusy} aria-label="Change your photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {ready.photoUrl ? <img src={ready.photoUrl} alt="" /> : <span className={s.initials}>{initials(ready.fullName)}</span>}
-        </span>
+          {photo ? <img src={photo} alt="" onError={() => setBadPhoto(photo)} /> : <span className={s.initials}>{initials(ready.fullName)}</span>}
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; choosePhoto(f); }} />
+        <div className={s.photoLinks}>
+          <button type="button" className={s.photoLink} onClick={() => fileRef.current?.click()} disabled={photoBusy}>
+            {photoBusy ? 'Saving…' : 'Change photo'}
+          </button>
+          {ownPhoto && !photoBusy && <button type="button" className={s.photoLink} onClick={dropPhoto}>Remove photo</button>}
+        </div>
+        {photoError && <p className={s.photoError} role="alert">{photoError}</p>}
         <h1 className={s.name}>{ready.fullName ?? 'Super Mom'}</h1>
         <span className={s.badge}><StarIcon size={13} color="var(--marigold-deep)" />Super Mom{extra.since ? ` since ${shortDate(extra.since)}` : ''}</span>
         {ready.country && <div className={s.place}>{ready.country === 'kenya' ? 'Kenya' : 'Uganda'}</div>}
