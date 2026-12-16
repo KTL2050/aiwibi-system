@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { WeekChart } from '@/components/charts/WeekChart';
 import { Avatar, Card, Skeleton, StarIcon } from '@/components/ui';
 import { loadCreators, type DashRaw, type DashRow } from '@/lib/lumioCreators';
 import { titleCase, type AdminProfile } from '@/lib/useAdmin';
@@ -73,30 +74,6 @@ function build(raw: DashRaw, segment: Segment, country: string, brand: string) {
     }));
 
   return { tiles, weeks, tiktok: weekly('tiktok'), instagram: weekly('instagram'), topMoms, topVideos };
-}
-
-/* ---------- views chart: one series, one colour, value on hover ---------- */
-function WeekChart({ weeks, values, platform }: { weeks: Date[]; values: number[]; platform: string }) {
-  const max = Math.max(...values, 1);
-  const step = Math.pow(10, Math.floor(Math.log10(max)));
-  const top = Math.ceil(max / step) * step;
-  const label = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  return (
-    <div className={s.chart}>
-      <div className={s.plot} role="img" aria-label={`Views of ${platform} videos by the week they were posted, last 12 weeks. Highest week: ${full(Math.max(...values))}.`}>
-        {[1, 0.5].map((g) => <div key={g} className={s.gridLine} style={{ bottom: `${g * 100}%` }}><span>{compact(top * g)}</span></div>)}
-        <div className={s.bars}>
-          {values.map((v, i) => (
-            <div key={weeks[i].toISOString()} className={s.barSlot} tabIndex={0} aria-label={`Week of ${label(weeks[i])}: ${full(v)} views`}>
-              <div className={s.bar} style={{ height: `${(v / top) * 100}%` }} />
-              <div className={s.tip}><b>{full(v)} views</b><span>Week of {label(weeks[i])}</span></div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className={s.axis}>{weeks.map((w, i) => <span key={w.toISOString()}>{i % 2 === 0 ? label(w) : ''}</span>)}</div>
-    </div>
-  );
 }
 
 function Gain({ n }: { n: number }) {

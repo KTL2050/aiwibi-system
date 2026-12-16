@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import * as React from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { MomMenu, type MomKey } from '@/components/mom/MomMenu';
 import s from './ui.module.css';
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
@@ -52,35 +52,10 @@ export function Skeleton({ height, width = '100%', style }: { height: number; wi
   return <div className={s.skeleton} style={{ height, width, ...style }} />;
 }
 
-const ICONS = {
-  home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
-  campaigns: <><rect x="4" y="3" width="16" height="18" rx="4" /><path d="M9 3v18" /></>,
-  earnings: <><rect x="2" y="6" width="20" height="13" rx="3" /><circle cx="12" cy="12.5" r="2.5" /></>,
-  profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
-};
-export type NavKey = keyof typeof ICONS;
-const NAV: { key: NavKey; label: string; href: string }[] = [
-  { key: 'home', label: 'Home', href: '/' },
-  { key: 'campaigns', label: 'Campaigns', href: '/campaigns/' },
-  { key: 'earnings', label: 'Earnings', href: '/earnings/' },
-  { key: 'profile', label: 'Me', href: '/profile/' },
-];
-
+// The Super Moms menu (side menu on a computer, drawer on a phone): see components/mom/MomMenu.
+export type NavKey = MomKey;
 export function BottomNav({ active }: { active?: NavKey }) {
-  return (
-    <nav className={s.nav} aria-label="Super Moms menu">
-      {NAV.map((n) => {
-        const on = n.key === active;
-        return (
-          <Link key={n.key} href={n.href} className={cx(s.nav_item, on && s.nav_active)} aria-current={on ? 'page' : undefined}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9}
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[n.key]}</svg>
-            {n.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  return <MomMenu active={active} />;
 }
 
 export function StarIcon({ size = 12, color = 'var(--gold-star)' }: { size?: number; color?: string }) {

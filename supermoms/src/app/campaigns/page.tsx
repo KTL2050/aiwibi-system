@@ -58,7 +58,7 @@ export default function CampaignsPage() {
   return (
     <main className="phone">
       <header className={s.head}>
-        <h1 className={s.title}>Campaigns</h1>
+        <h1 className={s.title}>All campaigns</h1>
       </header>
 
       <div className={s.tabs} role="tablist" aria-label="Campaigns">

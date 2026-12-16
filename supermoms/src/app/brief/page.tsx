@@ -77,7 +77,7 @@ function Brief() {
   const inv = state.data.invitations.find((i) => i.id === id);
   const c = inv?.campaign;
   if (!inv || !c) {
-    return <Card className={s.error}>This brief isn&apos;t available. It may have been cancelled. <Link href="/">Go home</Link></Card>;
+    return <Card className={s.error}>This brief isn&apos;t available. It may have been cancelled. <Link href="/my-campaigns/">Back to my campaigns</Link></Card>;
   }
 
   const respond = async (accept: boolean) => {
@@ -89,7 +89,7 @@ function Brief() {
         if (rpcError) throw rpcError;
       }
       if (accept) setAccepted(true);
-      else router.push('/');
+      else router.push('/my-campaigns/');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
       setBusy(null);
@@ -103,7 +103,7 @@ function Brief() {
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={c.image_url} alt={c.product ?? c.name} className={s.heroImg} />
           : <div className={s.heroFallback}>{c.product ?? c.name}</div>}
-        <Link href="/" className={s.back} aria-label="Back">
+        <Link href="/my-campaigns/" className={s.back} aria-label="Back to my campaigns">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
         </Link>
         <div className={s.heroText}>
