@@ -14,7 +14,7 @@ export interface PanelMember { level: 'super_mom' | 'basic'; upgraded_at: string
 
 export type Platform = 'instagram' | 'tiktok';
 /** noStats: a Lumio video she submitted that has no numbers yet (shown, but not added to the totals). */
-export interface Post { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; comments: number; shares: number; noStats?: boolean }
+export interface Post { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; comments: number; shares: number; noStats?: boolean; viewsHidden?: boolean }
 interface Account { handle: string | null; photo: string | null; followers: number | null; posts: Post[]; growth: { views: number; likes: number } | null }
 interface Record_ { campaigns: number; firstTime: number; onTime: number; posted: number; paid: number; currency: string }
 export interface Profile { accounts: Partial<Record<Platform, Account>>; record: Record_ }
@@ -44,7 +44,7 @@ async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: b
   const liveRows = (live.error ? [] : (live.data ?? []) as Live[]).filter((x) => x.post_id);
   // Numbers: the live copy first, then the saved daily numbers for anything it doesn't have.
   const nowMap = new Map(saved.map((x) => [`${x.platform}:${x.post_id}`, x]));
-  for (const x of liveRows) nowMap.set(`${x.platform}:${x.post_id}`, { post_id: x.post_id as string, user_id: c.id, platform: x.platform, url: x.url, views: Number(x.views ?? 0), likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0), published_at: x.published_at });
+  for (const x of liveRows) nowMap.set(`${x.platform}:${x.post_id}`, { post_id: x.post_id as string, user_id: c.id, platform: x.platform, url: x.url, views: x.views as number, likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0), published_at: x.published_at }); // views stay empty when Instagram sent none
   const now = [...nowMap.values()];
   if (inv.error) throw inv.error;
   if (subs.error) throw subs.error;
@@ -55,6 +55,13 @@ async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: b
   const short = submitted.filter((x) => !x.post_key && !postKey(x.video_url) && x.video_url).map((x) => x.video_url as string);
   const res = short.length ? await sb.from('resolved_urls').select('raw_url, resolved_url').in('raw_url', short) : { data: [] };
   const fullOf = new Map(((res.data ?? []) as { raw_url: string; resolved_url: string | null }[]).map((r) => [r.raw_url, r.resolved_url]));
+  // Links with no id and no saved full address (e.g. instagram.com/share/…): expand them once
+  // with resolve-short-urls, like the old page; the function saves what it finds.
+  const unknown = [...new Set(short.filter((u) => !fullOf.get(u)))];
+  if (unknown.length) {
+    const r = await sb.functions.invoke('resolve-short-urls', { body: { urls: unknown } });
+    for (const [raw, full] of Object.entries((r.data?.resolved ?? {}) as Record<string, string>)) if (full && full !== raw) fullOf.set(raw, full);
+  }
   const keyOf = (x: Sub) => x.post_key || postKey(x.video_url) || postKey(fullOf.get(x.video_url ?? ''));
   // @username and photo saved from PostPeer (supabase/social_accounts_profile.sql). Asked separately
   // so the panel still works if those columns aren't there yet.
@@ -74,7 +81,7 @@ async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: b
   for (const p of all) {
     const rows = now.filter((x) => x.platform === p && shown(x));
     const posts: Post[] = rows
-      .map((x) => ({ id: x.post_id, url: x.url, thumb: null, published_at: x.published_at, views: Number(x.views ?? 0), likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0) }));
+      .map((x) => ({ id: x.post_id, url: x.url, thumb: null, published_at: x.published_at, views: Number(x.views ?? 0), viewsHidden: x.views == null, likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0) }));
     const have = new Set(posts.map((x) => x.id));
     for (const x of submitted) {
       const key = keyOf(x);

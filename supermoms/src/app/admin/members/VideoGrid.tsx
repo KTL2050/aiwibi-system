@@ -14,7 +14,7 @@ import s from './ProfilePanel.module.css';
   Every tile has an "Open" link to the post.
 */
 
-export interface GridPost { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; caption?: string; noStats?: boolean }
+export interface GridPost { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; caption?: string; noStats?: boolean; viewsHidden?: boolean }
 
 const MAX_PLAYING = 3;
 const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
@@ -88,7 +88,7 @@ function Tile({ post, visible, playing, onVisible }: {
     return () => { window.removeEventListener('message', onMessage); f?.removeEventListener('load', onLoad); };
   }, [tt, loaded, send]);
 
-  const label = `${post.caption ? `${post.caption}'s video` : 'Video'}, ${post.noStats ? 'no numbers yet' : `${full(post.views)} views, ${full(post.likes)} likes`}`;
+  const label = `${post.caption ? `${post.caption}'s video` : 'Video'}, ${post.noStats ? 'no numbers yet' : `${post.viewsHidden ? 'views not shared' : `${full(post.views)} views`}, ${full(post.likes)} likes`}`;
   return (
     <div ref={box} className={`${s.cell} ${post.thumb || tt || ig ? '' : s.cellPlain} ${loaded ? s.cellLive : ''}`} role="group" aria-label={label}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -107,7 +107,7 @@ function Tile({ post, visible, playing, onVisible }: {
       {link && <a className={s.cellOpen} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open on ${tt ? 'TikTok' : ig ? 'Instagram' : 'the site'}`}>↗</a>}
       {post.noStats
         ? <span className={s.cellStats}><span>No numbers yet</span></span>
-        : <span className={s.cellStats}><span><Play />{compact(post.views)}</span><span><Heart />{compact(post.likes)}</span></span>}
+        : <span className={s.cellStats}><span title={post.viewsHidden ? "Instagram doesn't share views for this post" : undefined}><Play />{post.viewsHidden ? '–' : compact(post.views)}</span><span><Heart />{compact(post.likes)}</span></span>}
     </div>
   );
 }
