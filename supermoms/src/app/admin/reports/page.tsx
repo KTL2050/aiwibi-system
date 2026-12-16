@@ -6,6 +6,7 @@ import { Avatar, Button, Card, Skeleton } from '@/components/ui';
 import { getSupabase } from '@/lib/supabase';
 import { titleCase, type AdminProfile } from '@/lib/useAdmin';
 import { money, shortDate, type InvitationStatus } from '@/lib/types';
+import { CreatorsReport } from './CreatorsReport';
 import s from './page.module.css';
 
 /* ---------- raw rows: the same shape from the database and from the sample data ---------- */
@@ -414,10 +415,31 @@ function Reports({ admin }: { admin: AdminProfile }) {
   );
 }
 
+/* ---------- two reports on one page: creators (all of Lumio) and Super Moms campaigns ---------- */
+function ReportTabs({ admin }: { admin: AdminProfile }) {
+  const [tab, setTab] = useState<'creators' | 'sm'>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'sm' ? 'sm' : 'creators');
+  const pick = (t: 'creators' | 'sm') => {
+    setTab(t);
+    const u = new URL(window.location.href);
+    u.searchParams.set('tab', t);
+    window.history.replaceState(null, '', u);
+  };
+  return (
+    <div className={s.wrap}>
+      <div className={s.tabs} role="tablist" aria-label="Which report">
+        <button type="button" role="tab" aria-selected={tab === 'creators'} className={`${s.tabBtn} ${tab === 'creators' ? s.tabOn : ''}`} onClick={() => pick('creators')}>Creators</button>
+        <button type="button" role="tab" aria-selected={tab === 'sm'} className={`${s.tabBtn} ${tab === 'sm' ? s.tabOn : ''}`} onClick={() => pick('sm')}>Super Moms campaigns</button>
+      </div>
+      {tab === 'creators' ? <CreatorsReport admin={admin} /> : <Reports admin={admin} />}
+    </div>
+  );
+}
+
 export default function ReportsPage() {
   return (
-    <AdminShell section="reports" title="Reports" sub="Money, results and how the programme is going, for any dates you choose.">
-      {(admin) => <Reports admin={admin} />}
+    <AdminShell section="reports" title="Reports" sub="Creators' Lumio videos, and Super Moms money and results, for any dates you choose.">
+      {(admin) => <ReportTabs admin={admin} />}
     </AdminShell>
   );
 }

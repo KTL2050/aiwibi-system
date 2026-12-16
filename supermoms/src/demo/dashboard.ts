@@ -1,5 +1,5 @@
 // Sample data for the Dashboard page. Loaded only in sample mode (see src/lib/sample.ts).
-import type { DashRaw, DashRow } from '@/app/admin/page';
+import type { DashRaw, DashRow } from '@/lib/lumioCreators';
 
 const DAY = 86400_000;
 const NAMES = [

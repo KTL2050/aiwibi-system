@@ -13,14 +13,14 @@ export type AdminSection = 'dashboard' | 'campaigns' | 'review' | 'payments' | '
 
 // `old: true` = still on the old Lumio admin page until its new version is built
 // (a full page load to the site root, outside this app).
-type NavItem = { key: AdminSection | 'old-reports' | 'old-rewards' | 'old-settings'; label: string; href: string; old?: boolean };
+type NavItem = { key: AdminSection | 'old-rewards' | 'old-settings'; label: string; href: string; old?: boolean };
 const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'Lumio',
     items: [
       { key: 'dashboard', label: 'Dashboard', href: '/admin/' },
       { key: 'members', label: 'Members', href: '/admin/members/' },
-      { key: 'old-reports', label: 'Reports', href: '/adminreport', old: true },
+      { key: 'reports', label: 'Reports', href: '/admin/reports/' },
       { key: 'old-rewards', label: 'Rewards', href: '/adminreward', old: true },
       { key: 'old-settings', label: 'Settings', href: '/Adminsettings', old: true },
     ],
@@ -31,7 +31,6 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'campaigns', label: 'Campaigns', href: '/admin/campaigns/' },
       { key: 'review', label: 'Draft review', href: '/admin/review/' },
       { key: 'payments', label: 'Payments', href: '/admin/payments/' },
-      { key: 'reports', label: 'Super Moms reports', href: '/admin/reports/' },
     ],
   },
 ];

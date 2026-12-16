@@ -36,7 +36,8 @@
 /adminperf.html           /sm/admin/          301!
 /adminperf                /sm/admin/          301!
 /adminreward.html         /adminreward        301!
-/adminreport.html         /adminreport        301!
+/adminreport.html         /sm/admin/reports/  301!
+/adminreport              /sm/admin/reports/  301!
 
 # Settings: the file is "Adminsettings.html" (capital A) but links say
 # "adminsettings.html" — both spellings land on the file's own name.
