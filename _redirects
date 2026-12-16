@@ -37,3 +37,16 @@
 # "adminsettings.html" — both spellings land on the file's own name.
 /Adminsettings.html       /Adminsettings      301!
 /adminsettings.html       /Adminsettings      301!
+
+# Super Moms app (Next.js, served from /sm): notification links land on the new pages
+/sm-brief.html            /sm/brief/            301
+/sm-draft.html            /sm/draft/            301
+/sm-earnings.html         /sm/earnings/         301
+/admin-sm-review.html     /sm/admin/review/     301
+/admin-sm-payments.html   /sm/admin/payments/   301
+/sm-home.html             /sm/                  301
+
+# Source code and database scripts are not part of the site: answer "not found"
+# (the Super Moms source lives in /supermoms; the built app is served from /sm)
+/supermoms/*              /sm/404.html          404!
+/supabase/*               /sm/404.html          404!

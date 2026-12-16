@@ -114,11 +114,17 @@ export async function listIntegrations(key: string, profileId?: string) {
 
 /** PostPeer integration → the health columns on social_accounts. */
 export function healthFields(i: any) {
+  // Her @username and profile photo, when PostPeer sends them (free, same call).
+  // Never blanks a saved value: missing fields are simply left out.
+  const name = i?.displayName ?? i?.username ?? null
+  const photo = i?.imageUrl ?? i?.avatarUrl ?? null
   return {
     auth_status: i?.authStatus ?? 'active',
     insights_readable: i?.insightsReadable ?? null,
     status_reason: i?.authFailureReason ?? null,
     status_checked_at: new Date().toISOString(),
+    ...(name ? { display_name: String(name).slice(0, 120) } : {}),
+    ...(photo && /^https:\/\//.test(String(photo)) ? { avatar_url: String(photo) } : {}),
   }
 }
 

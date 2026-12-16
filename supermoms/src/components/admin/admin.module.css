@@ -1,0 +1,150 @@
+.shell {
+  /* Admin uses the Super Moms colours, kept calm: violet for actions, plum sidebar, mist background. */
+  --brand: var(--violet);
+  --brand-dark: #5b2aa6;
+  --brand-soft: var(--violet-soft);
+  --navy: var(--plum);
+  --navy-2: var(--plum-2);
+  --bg: var(--mist);
+  --text: var(--plum);
+  --muted: var(--ink-2);
+  --border: #ece7f4;
+  --line: #e4def0;
+  --gold-bg: var(--marigold-soft);
+  --gold-text: var(--marigold-deep);
+  --gold-ring: var(--marigold);
+  --green: var(--leaf);
+  --green-text: var(--leaf);
+  --green-bg: var(--leaf-soft);
+  --amber: var(--coral);
+  --amber-text: #b8432f;
+  --amber-bg: var(--coral-soft);
+  --red: var(--coral);
+  --red-text: #b3263e;
+  --radius-card: 20px;
+
+  min-height: 100dvh;
+  display: flex;
+  background: var(--bg);
+  color: var(--text);
+}
+.shell h1, .shell h2 { font-family: var(--display); letter-spacing: -0.4px; }
+
+.side {
+  width: 232px;
+  flex: none;
+  background: var(--navy);
+  color: #fff;
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 22px; }
+.wordmark { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.6px; display: inline-flex; align-items: center; }
+.wordmark i { width: 7px; height: 7px; border-radius: 50%; background: var(--marigold); display: inline-block; margin: 8px 0 0 1px; }
+.brandTag {
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--gold-bg);
+  color: var(--gold-text);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.62);
+  position: relative;
+}
+.navItem:hover { background: var(--navy-2); color: #fff; }
+.navOn { background: var(--navy-2); color: #fff; font-weight: 600; }
+.navOn::before { content: ''; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: var(--marigold); }
+.sideFoot { margin-top: auto; padding: 8px; font-size: 12px; color: rgba(255, 255, 255, 0.45); }
+.sideFoot a { color: rgba(255, 255, 255, 0.7); text-decoration: underline; }
+
+.main { flex: 1; min-width: 0; padding: 26px 32px 60px; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; max-width: 1080px; }
+.title { font-size: 30px; font-weight: 700; letter-spacing: -0.9px; }
+.sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+.fail { padding: 18px; color: var(--red-text); font-size: 14px; max-width: 640px; }
+
+.navLabel { flex: 1; }
+.navCount { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+/* phone-only pieces, hidden on a computer */
+.mbar, .scrim, .closeBtn { display: none; }
+
+@media (max-width: 860px) {
+  .shell { flex-direction: column; }
+
+  /* sticky top bar */
+  .mbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 56px;
+    padding: 0 12px 0 6px;
+    background: rgba(245, 242, 250, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .menuBtn { position: relative; width: 44px; height: 44px; border: 0; background: none; color: var(--navy); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .menuBtn:active { background: var(--border); }
+  .menuDot { position: absolute; top: 9px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--coral); border: 2px solid var(--bg); }
+  .mtitle { flex: 1; font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: -0.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mbrand { font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: -0.4px; color: var(--muted); display: inline-flex; align-items: center; }
+  .mbrand i { width: 5px; height: 5px; border-radius: 50%; background: var(--marigold); display: inline-block; margin: 6px 0 0 1px; }
+
+  /* the sidebar becomes a drawer that slides in from the left */
+  .side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100dvh;
+    width: min(300px, 84vw);
+    z-index: 50;
+    transform: translateX(-104%);
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 20px 0 50px -20px rgba(29, 18, 49, 0.5);
+    overflow-y: auto;
+    padding-top: calc(14px + env(safe-area-inset-top));
+  }
+  .sideOpen { transform: none; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(29, 18, 49, 0.4); animation: fadeIn 200ms ease both; }
+  @keyframes fadeIn { from { opacity: 0; } }
+  .brand { padding: 2px 4px 18px 8px; }
+  .closeBtn { display: flex; margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--navy-2); color: #fff; align-items: center; justify-content: center; cursor: pointer; }
+  .navItem { min-height: 48px; font-size: 15px; }
+
+  /* the page: the title lives in the sticky bar, so the big heading goes */
+  .main { padding: 14px 14px 56px; }
+  .head { margin-bottom: 14px; align-items: center; }
+  .head:not(:has(> :nth-child(2))) { display: none; }
+  .title { display: none; }
+  .sub { font-size: 13px; margin-top: 0; }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+  .side { transition: none; }
+  .scrim { animation: none; }
+}
+
+/* Printing a page (e.g. Reports): just the content, no side menu. */
+@media print {
+  .side { display: none; }
+  .main { padding: 0; }
+  .shell { background: #fff; }
+}

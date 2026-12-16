@@ -1,0 +1,85 @@
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1180px; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tile { padding: 16px 18px; }
+.tileLabel { font-size: 12px; color: var(--muted); }
+.tileValue { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; margin-top: 4px; }
+.tileSub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.tileRed .tileValue { color: var(--red-text); }
+
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tabs { display: inline-flex; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+.tab { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--muted); padding: 8px 14px; border-radius: 9px; cursor: pointer; min-height: 38px; }
+.tabOn { background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+.count { font-size: 12px; margin-left: 6px; opacity: 0.8; }
+.search {
+  min-height: 40px;
+  min-width: 240px;
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #fff;
+}
+.search:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+
+.table { overflow: hidden; }
+.head, .row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.3fr) minmax(150px, 1.1fr) 120px minmax(190px, 1.3fr) 200px;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 18px;
+}
+.head { font-size: 12px; color: var(--muted); font-weight: 500; background: var(--bg); border-bottom: 1px solid var(--border); }
+.row + .row { border-top: 1px solid var(--border); }
+.rowOverdue { background: #fff8f9; }
+
+.who { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { font-size: 12px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subRed { color: var(--red-text); font-weight: 600; }
+.amount { font-size: 15px; font-weight: 600; }
+.postLink { font-size: 12px; color: var(--brand); font-weight: 500; }
+.momo { font-size: 13px; }
+.momoNum { font-weight: 600; display: flex; gap: 6px; align-items: center; }
+.copy { border: 1px solid var(--line); background: #fff; border-radius: 6px; font: inherit; font-size: 11px; padding: 2px 7px; cursor: pointer; color: var(--muted); }
+.noMomo { font-size: 12px; color: var(--amber-text); font-weight: 500; }
+
+.actionCell { display: flex; justify-content: flex-end; }
+.payForm { display: flex; gap: 6px; width: 100%; }
+.ref {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px 10px;
+}
+.ref:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.small { min-height: 38px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
+.cancel { border: 0; background: none; color: var(--muted); font: inherit; font-size: 18px; width: 30px; cursor: pointer; }
+.rowError { grid-column: 1 / -1; font-size: 12px; color: var(--red-text); margin-top: -4px; }
+.paidRef { font-size: 13px; text-align: right; }
+.paidRef span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.empty { padding: 36px 16px; text-align: center; font-size: 14px; color: var(--muted); }
+.toast { padding: 12px 16px; font-size: 14px; background: var(--green-bg); border-color: #c9efc2; color: var(--green-text); }
+
+@media (max-width: 1100px) {
+  .head { display: none; }
+  .row { grid-template-columns: 1fr 1fr; }
+  .actionCell { grid-column: 1 / -1; justify-content: stretch; }
+  .tiles { grid-template-columns: 1fr; }
+}
+
+/* phones: the summary numbers become one compact row you can swipe */
+@media (max-width: 700px) {
+  .tiles { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -14px; padding: 0 14px 4px; scrollbar-width: none; }
+  .tiles::-webkit-scrollbar { display: none; }
+  .tile { flex: 0 0 auto; min-width: 46%; max-width: 78%; scroll-snap-align: start; padding: 12px 14px; }
+  .tileValue { font-size: 20px; }
+}

@@ -1,0 +1,85 @@
+/* Lumio Super Moms design tokens */
+:root {
+  --brand: #844fc1;
+  --brand-dark: #6c3fa0;
+  --brand-soft: #f3ecfb;
+  --brand-tint: #e6d7f7;
+  --navy: #0a1c38;
+  --navy-2: #16294a;
+
+  --gold-bg: #fbf1dc;
+  --gold-text: #7a5208;
+  --gold-ring: #e2b04a;
+  --gold-star: #a8730f;
+
+  --green: #21bf06;
+  --green-text: #146c07;
+  --green-bg: #e9fbe6;
+  --amber: #d97706;
+  --amber-text: #b45309;
+  --amber-bg: #fffbeb;
+  --red: #e4566e;
+  --red-text: #a3283e;
+  --red-bg: #fdeaee;
+
+  --text: #2b2b3a;
+  --muted: #6c7293;
+  --border: #eef0f4;
+  --line: #e3e5ec;
+  --bg: #f8f9fa;
+  --card: #ffffff;
+
+  /* Super Moms creator look (approved 14 Dec 2026) */
+  --plum: #1d1231;
+  --plum-2: #2c1d47;
+  --violet: #7b3fd4;
+  --violet-soft: #ece4f9;
+  --mist: #f5f2fa;
+  --marigold: #f2b33d;
+  --marigold-deep: #8a5a00;
+  --marigold-soft: #fdf1d8;
+  --coral: #ee6a52;
+  --coral-soft: #fdebe7;
+  --leaf: #17955a;
+  --leaf-soft: #e3f5ec;
+  --ink-2: #6b6380;
+  --display: var(--font-bricolage), var(--font);
+
+  --radius-card: 18px;
+  --radius-btn: 14px;
+  --font: var(--font-inter), system-ui, -apple-system, Roboto, 'Segoe UI', Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums; /* money figures line up */
+}
+
+a { color: inherit; text-decoration: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+button { font-family: inherit; }
+h1, h2, h3, p { margin: 0; }
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Phone-width column for creator screens; centred on larger screens */
+.phone {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding-bottom: 120px; /* room for the floating menu */
+  background: var(--mist);
+  color: var(--plum);
+}
+.phone h1, .phone h2 { font-family: var(--display); letter-spacing: -0.5px; }
+body:has(.phone) { background: var(--mist); }

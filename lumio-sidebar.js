@@ -127,6 +127,28 @@ function setupShortGreeting() {
   new MutationObserver(sync).observe(el, { childList: true, characterData: true, subtree: true });
 }
 
+// Super Moms: the "Campaigns — coming soon" menu slots (sidebar and phone bar)
+// become a live "Super Moms" link — always for admins, and for creators once
+// they are a Super Mom; everyone else keeps "coming soon". Each slot is swapped
+// for a fresh copy, so the page's "coming soon" click handler no longer applies.
+async function enableSuperMoms(supabase, role, userId) {
+  let href = null;
+  if (role === 'admin' || role === 'superadmin') href = '/sm/admin/campaigns/';
+  else if (role === 'mother') {
+    const { data } = await supabase.from('sm_members').select('level').eq('user_id', userId).maybeSingle();
+    if (data && data.level === 'super_mom') href = '/sm/';
+  }
+  if (!href) return;
+  document.querySelectorAll('a[data-coming-soon="Campaigns"]').forEach(old => {
+    const a = old.cloneNode(false);
+    a.removeAttribute('data-coming-soon');
+    a.classList.remove('nav-item-soon');
+    a.href = href;
+    a.innerHTML = '<i class="ti ti-star"></i> Super Moms';
+    old.replaceWith(a);
+  });
+}
+
 // Re-count the sidebar points (used after the hashtag check finds a video).
 export async function refreshMotherPoints(supabase) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -158,6 +180,7 @@ export async function initSidebar(supabase) {
     await applyBrand(supabase, brandKey);
     if (role === 'mother') await loadMotherPoints(supabase, session.user.id);
     else if (role === 'admin' || role === 'superadmin') await loadAdminPending(supabase);
+    await enableSuperMoms(supabase, role, session.user.id);
   } catch (e) {
     console.error('Sidebar:', e);
   }

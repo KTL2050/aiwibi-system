@@ -1,0 +1,82 @@
+/* Creator profile drawer on Members: Instagram-style header, in the Super Moms light colours. */
+.scrim { position: fixed; inset: 0; background: rgba(29, 18, 49, 0.35); z-index: 40; animation: fade 200ms ease both; }
+@keyframes fade { from { opacity: 0; } }
+.panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(480px, 100vw);
+  background: var(--mist);
+  z-index: 41;
+  overflow-y: auto;
+  box-shadow: -20px 0 50px -20px rgba(29, 18, 49, 0.45);
+  animation: slide 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scrim, .panel { animation: none; } }
+
+.bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: rgba(245, 242, 250, 0.92); backdrop-filter: blur(8px); }
+.handle { flex: 1; text-align: center; font-weight: 700; font-size: 16px; display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-width: 0; }
+.handle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iconBtn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; color: var(--plum); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+
+/* header, like Instagram: photo left, three counts right */
+.head { display: flex; align-items: center; gap: 22px; padding: 10px 20px 0; }
+.ring { width: 92px; height: 92px; border-radius: 50%; padding: 3px; background: conic-gradient(from 200deg, var(--marigold), var(--coral), var(--violet), var(--marigold)); flex: none; }
+.ringBasic { background: #ddd6ea; }
+.ring img, .initials { width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--mist); object-fit: cover; display: block; }
+.initials { display: flex; align-items: center; justify-content: center; background: var(--violet-soft); color: var(--violet); font-family: var(--display); font-size: 28px; font-weight: 700; }
+.counts { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.countValue { font-family: var(--display); font-size: 21px; font-weight: 700; letter-spacing: -0.4px; }
+.countLabel { font-size: 12.5px; color: var(--ink-2); }
+.muted { color: #b8b0c8; }
+
+.bio { padding: 14px 20px 0; font-size: 14px; line-height: 1.5; }
+.name { font-weight: 700; font-size: 15px; }
+.tagline { color: var(--ink-2); }
+.badge { display: inline-flex; align-items: center; gap: 5px; margin: 6px 0 2px; font-size: 12px; font-weight: 700; color: var(--marigold-deep); background: var(--marigold-soft); padding: 3px 10px; border-radius: 999px; }
+.badgeBasic { color: var(--ink-2); background: #ece7f4; }
+.line { display: flex; gap: 6px; align-items: center; color: #3b3350; }
+.link { color: var(--violet); font-weight: 600; }
+
+.platforms { display: flex; gap: 8px; padding: 14px 20px 0; }
+.platform { flex: 1; min-height: 38px; border-radius: 12px; border: 1px solid #e4def0; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--plum); cursor: pointer; }
+.platformOn { background: var(--plum); color: #fff; border-color: var(--plum); }
+.note { margin: 10px 20px 0; font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+
+.section { margin: 18px 14px 0; background: #fff; border-radius: 20px; padding: 16px; }
+.sectionTitle { font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+.sectionTitle span { font-family: var(--font); font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+.tile { background: var(--mist); border-radius: 14px; padding: 10px 12px; }
+.tileValue { font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: -0.4px; }
+.tileLabel { font-size: 12px; color: var(--ink-2); }
+.up { font-size: 12px; font-weight: 700; color: var(--leaf); margin-left: 6px; font-family: var(--font); }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 14px 0 0; }
+.cell { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--plum-2); color: #fff; display: block; border-radius: 4px; }
+.cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cellPlain { display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, var(--plum-2), var(--violet)); }
+.cellStats { position: absolute; left: 6px; bottom: 5px; right: 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.cellStats span { display: inline-flex; align-items: center; gap: 3px; }
+.cellWait { position: absolute; inset: 0; background: linear-gradient(160deg, var(--plum-2), var(--violet)); }
+.cellWaitIg { background: linear-gradient(160deg, #f09433, #dc2743 55%, #bc1888); }
+/* players, cropped like Lumio basic: TikTok's top bar trimmed, Instagram cropped to the picture */
+.cell iframe { position: absolute; left: 0; right: 0; width: 100%; border: 0; }
+.frameTt { bottom: 0; height: auto; aspect-ratio: 9 / 16; }
+.frameIg { top: 0; height: 300%; transform-origin: 50% 0; transform: translateY(-72px) scale(1.34); pointer-events: none; }
+.cellDate, .cellStats, .cellOpen { z-index: 2; }
+.cellLive .cellStats, .cellLive .cellDate { pointer-events: none; }
+.cellOpen { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(29, 18, 49, 0.55); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.cellOpen:hover, .cellOpen:focus-visible { background: var(--violet); }
+.cellDate { position: absolute; top: 5px; left: 6px; font-size: 10.5px; font-weight: 600; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+
+.record { display: grid; gap: 0; margin-top: 8px; }
+.recordRow { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; font-size: 14px; }
+.recordRow + .recordRow { border-top: 1px solid #f0ecf6; }
+.recordRow b { font-weight: 700; }
+.empty { font-size: 13px; color: var(--ink-2); padding: 14px 0 4px; }
+.loading { padding: 20px 14px; display: grid; gap: 12px; }
+.fail { margin: 20px 14px; padding: 16px; border-radius: 16px; background: #fff; color: #b3263e; font-size: 14px; }
+.foot { height: 28px; }

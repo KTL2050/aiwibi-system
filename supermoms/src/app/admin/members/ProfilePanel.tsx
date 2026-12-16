@@ -1,0 +1,215 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { initials, Skeleton, StarIcon } from '@/components/ui';
+import { getSupabase } from '@/lib/supabase';
+import { titleCase } from '@/lib/useAdmin';
+import { shortDate } from '@/lib/types';
+import { VideoGrid } from './VideoGrid';
+import s from './ProfilePanel.module.css';
+
+export interface PanelCreator { id: string; full_name: string | null; email: string | null; country: string | null; created_at: string }
+export interface PanelMember { level: 'super_mom' | 'basic'; upgraded_at: string; downgraded_at: string | null }
+
+export type Platform = 'instagram' | 'tiktok';
+export interface Post { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; comments: number; shares: number }
+interface Account { handle: string | null; photo: string | null; followers: number | null; posts: Post[]; growth: { views: number; likes: number } | null }
+interface Record_ { campaigns: number; firstTime: number; onTime: number; posted: number; paid: number; currency: string }
+export interface Profile { accounts: Partial<Record<Platform, Account>>; record: Record_ }
+
+const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const full = (n: number) => new Intl.NumberFormat('en-UG').format(n);
+const sum = (posts: Post[], k: 'views' | 'likes' | 'comments' | 'shares') => posts.reduce((a, p) => a + p[k], 0);
+
+/* ---------- real data: daily video stats from Lumio, plus her Super Moms history ---------- */
+async function loadProfile(c: PanelCreator, platforms: string[]): Promise<Profile> {
+  const sb = getSupabase();
+  const day = (d: number) => new Date(Date.now() - d * 86400_000).toISOString().slice(0, 10);
+  const [stats, inv] = await Promise.all([
+    sb.from('post_daily_stats')
+      .select('platform, post_id, url, views, likes, comments, shares, published_at, snapshot_date')
+      .eq('user_id', c.id).gte('snapshot_date', day(35))
+      .order('snapshot_date', { ascending: false }).limit(5000),
+    sb.from('sm_invitations').select('id, status, posted_at, campaign:sm_campaigns(post_deadline)').eq('user_id', c.id),
+  ]);
+  if (stats.error) throw stats.error;
+  if (inv.error) throw inv.error;
+  // @username and photo saved from PostPeer (supabase/social_accounts_profile.sql). Asked separately
+  // so the panel still works if those columns aren't there yet.
+  const who0 = await sb.from('social_accounts').select('platform, display_name, avatar_url').eq('user_id', c.id);
+  const idOf = (p: string) => (who0.error ? null : (who0.data ?? []).find((x) => x.platform === p)) as { display_name: string | null; avatar_url: string | null } | null | undefined;
+
+  const accounts: Profile['accounts'] = {};
+  for (const p of platforms as Platform[]) {
+    const rows = (stats.data ?? []).filter((x) => x.platform === p);
+    const latest = new Map<string, Post>();
+    const old = new Map<string, { views: number; likes: number }>();
+    const cutoff = day(30);
+    for (const x of rows) { // newest snapshot first
+      const post = { id: x.post_id, url: x.url, thumb: null, published_at: x.published_at, views: Number(x.views ?? 0), likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0) };
+      if (!latest.has(x.post_id)) latest.set(x.post_id, post);
+      if (x.snapshot_date <= cutoff && !old.has(x.post_id)) old.set(x.post_id, { views: post.views, likes: post.likes });
+    }
+    const posts = [...latest.values()].sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
+    const before = [...old.values()];
+    const who = idOf(p);
+    const name = who?.display_name?.trim() || null;
+    accounts[p] = {
+      handle: name && !/\s/.test(name) && !name.startsWith('@') ? `@${name}` : name,
+      photo: who?.avatar_url ?? null,
+      followers: null, posts, // followers: PostPeer's free account list doesn't include them
+      growth: posts.length ? { views: sum(posts, 'views') - before.reduce((a, o) => a + o.views, 0), likes: sum(posts, 'likes') - before.reduce((a, o) => a + o.likes, 0) } : null,
+    };
+  }
+
+  const invs = (inv.data ?? []) as unknown as { id: string; status: string; posted_at: string | null; campaign: { post_deadline: string | null } | null }[];
+  const ids = invs.map((i) => i.id);
+  const [drafts, pay] = ids.length
+    ? await Promise.all([
+        sb.from('sm_drafts').select('invitation_id, version, decision').in('invitation_id', ids),
+        sb.from('sm_payments').select('amount, currency, status').eq('user_id', c.id),
+      ])
+    : [{ data: [], error: null }, { data: [], error: null }];
+  const postedInv = invs.filter((i) => i.status === 'posted' || i.status === 'bonus_locked');
+  const paidRows = (pay.data ?? []).filter((x: { status: string }) => x.status === 'paid') as { amount: number; currency: string }[];
+  return {
+    accounts,
+    record: {
+      campaigns: invs.filter((i) => !['declined', 'cancelled', 'invited'].includes(i.status)).length,
+      posted: postedInv.length,
+      firstTime: (drafts.data ?? []).filter((d: { version: number; decision: string | null }) => d.version === 1 && d.decision === 'approved').length,
+      onTime: postedInv.filter((i) => i.posted_at && i.campaign?.post_deadline && i.posted_at.slice(0, 10) <= i.campaign.post_deadline).length,
+      paid: paidRows.reduce((a, x) => a + Number(x.amount), 0),
+      currency: paidRows[0]?.currency ?? (c.country === 'kenya' ? 'KES' : 'UGX'),
+    },
+  };
+}
+
+
+export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
+  creator: PanelCreator; member?: PanelMember; platforms: string[]; demo?: boolean; onClose: () => void;
+}) {
+  const isSuper = member?.level === 'super_mom';
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<Platform | null>(null);
+  const [badPhoto, setBadPhoto] = useState<string | null>(null); // an expired photo link falls back to initials
+  const tab = chosen ?? (platforms[0] as Platform | undefined) ?? null;
+
+  const platformKey = platforms.join(','); // a new [] each render must not reload the panel
+  useEffect(() => {
+    let cancelled = false;
+    const list = platformKey ? platformKey.split(',') : [];
+    (demo && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SM_PREVIEW === '1') ? import('@/demo/profile').then((d) => d.demoProfile(creator, list, isSuper)) : loadProfile(creator, list))
+      .then((p) => { if (!cancelled) setProfile(p); })
+      .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load her profile'); });
+    return () => { cancelled = true; };
+  }, [creator, platformKey, demo, isSuper]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const acc = tab ? profile?.accounts[tab] : undefined;
+  const posts = acc?.posts ?? [];
+  const likes = sum(posts, 'likes');
+  const views = sum(posts, 'views');
+  const rec = profile?.record;
+
+  return (
+    <>
+      <div className={s.scrim} onClick={onClose} aria-hidden="true" />
+      <aside className={s.panel} role="dialog" aria-modal="true" aria-label={`${creator.full_name ?? 'Creator'} profile`}>
+        <div className={s.bar}>
+          <button type="button" className={s.iconBtn} onClick={onClose} aria-label="Close profile" autoFocus>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <div className={s.handle}>
+            <span>{acc?.handle ?? creator.full_name ?? 'Creator'}</span>
+            {isSuper && <StarIcon size={14} color="var(--marigold-deep)" />}
+          </div>
+          <span style={{ width: 40 }} />
+        </div>
+
+        <div className={s.head}>
+          <span className={`${s.ring} ${isSuper ? '' : s.ringBasic}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {acc?.photo && acc.photo !== badPhoto ? <img src={acc.photo} alt="" onError={() => setBadPhoto(acc.photo)} /> : <span className={s.initials}>{initials(creator.full_name)}</span>}
+          </span>
+          <div className={s.counts}>
+            <div><div className={s.countValue}>{profile ? posts.length : '–'}</div><div className={s.countLabel}>videos</div></div>
+            <div>
+              <div className={`${s.countValue} ${acc?.followers == null ? s.muted : ''}`} title={acc && acc.followers == null ? 'Followers are not saved by Lumio yet' : undefined}>
+                {acc?.followers != null ? compact(acc.followers) : '–'}
+              </div>
+              <div className={s.countLabel}>followers</div>
+            </div>
+            <div><div className={s.countValue}>{profile ? compact(likes) : '–'}</div><div className={s.countLabel}>likes</div></div>
+          </div>
+        </div>
+
+        <div className={s.bio}>
+          <div className={s.name}>{creator.full_name ?? 'No name'}</div>
+          <span className={`${s.badge} ${isSuper ? '' : s.badgeBasic}`}>
+            {isSuper ? <><StarIcon size={11} color="var(--marigold-deep)" />Super Mom since {shortDate(member!.upgraded_at)}</>
+              : member?.downgraded_at ? `Downgraded ${shortDate(member.downgraded_at)}` : 'Basic creator'}
+          </span>
+          {creator.country && <div className={s.line}>📍 {titleCase(creator.country)}</div>}
+          {creator.email && <div className={s.line}>✉️ <a className={s.link} href={`mailto:${creator.email}`}>{creator.email}</a></div>}
+          <div className={`${s.line} ${s.tagline}`}>On Lumio since {shortDate(creator.created_at)}</div>
+        </div>
+
+        {platforms.length > 1 && (
+          <div className={s.platforms} role="tablist" aria-label="Account">
+            {(platforms as Platform[]).map((p) => (
+              <button key={p} type="button" role="tab" aria-selected={tab === p} className={`${s.platform} ${tab === p ? s.platformOn : ''}`} onClick={() => setChosen(p)}>
+                {p === 'tiktok' ? 'TikTok' : 'Instagram'}
+              </button>
+            ))}
+          </div>
+        )}
+        {!demo && profile && (!acc?.handle || !acc?.photo) && <p className={s.note}>Photo and @username show once Lumio saves them from the connected account (overnight).</p>}
+
+        {error ? <div className={s.fail}>Couldn&apos;t load her numbers: {error}</div> : !profile ? (
+          <div className={s.loading}><Skeleton height={120} /><Skeleton height={220} /></div>
+        ) : !tab ? (
+          <div className={s.section}><p className={s.empty}>She hasn&apos;t connected Instagram or TikTok yet, so there are no videos to show.</p></div>
+        ) : (
+          <>
+            <section className={s.section} aria-label="Totals">
+              <div className={s.sectionTitle}>Totals <span>{tab === 'tiktok' ? 'TikTok' : 'Instagram'} · all tracked videos</span></div>
+              <div className={s.tiles}>
+                <div className={s.tile}><div className={s.tileValue}>{compact(views)}{acc?.growth && acc.growth.views > 0 && <span className={s.up}>+{compact(acc.growth.views)}</span>}</div><div className={s.tileLabel}>views · 30-day gain</div></div>
+                <div className={s.tile}><div className={s.tileValue}>{compact(likes)}{acc?.growth && acc.growth.likes > 0 && <span className={s.up}>+{compact(acc.growth.likes)}</span>}</div><div className={s.tileLabel}>likes · 30-day gain</div></div>
+                <div className={s.tile}><div className={s.tileValue}>{compact(sum(posts, 'comments'))}</div><div className={s.tileLabel}>comments</div></div>
+                <div className={s.tile}><div className={s.tileValue}>{compact(sum(posts, 'shares'))}</div><div className={s.tileLabel}>shares</div></div>
+              </div>
+
+              {posts.length === 0 ? <p className={s.empty}>No videos tracked on this account yet.</p> : (
+                <VideoGrid posts={posts.slice(0, 12)} />
+              )}
+            </section>
+          </>
+        )}
+
+        {rec && (
+          <section className={s.section} aria-label="Super Moms record">
+            <div className={s.sectionTitle}>Super Moms record</div>
+            {rec.campaigns === 0 ? <p className={s.empty}>No paid campaigns yet.</p> : (
+              <div className={s.record}>
+                <div className={s.recordRow}><span>Campaigns taken</span><b>{rec.campaigns}</b></div>
+                <div className={s.recordRow}><span>Videos posted</span><b>{rec.posted}</b></div>
+                <div className={s.recordRow}><span>Drafts approved first time</span><b>{rec.firstTime}</b></div>
+                <div className={s.recordRow}><span>Posted on time</span><b>{rec.onTime} of {rec.posted}</b></div>
+                <div className={s.recordRow}><span>Paid to her</span><b>{rec.currency} {full(rec.paid)}</b></div>
+              </div>
+            )}
+          </section>
+        )}
+        <div className={s.foot} />
+      </aside>
+    </>
+  );
+}
