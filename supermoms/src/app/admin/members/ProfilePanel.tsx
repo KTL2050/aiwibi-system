@@ -178,12 +178,7 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
           </span>
           <div className={s.counts}>
             <div><div className={s.countValue}>{profile ? posts.length : '–'}</div><div className={s.countLabel}>videos</div></div>
-            <div>
-              <div className={`${s.countValue} ${acc?.followers == null ? s.muted : ''}`} title={acc && acc.followers == null ? 'Followers are not saved by Lumio yet' : undefined}>
-                {acc?.followers != null ? compact(acc.followers) : '–'}
-              </div>
-              <div className={s.countLabel}>followers</div>
-            </div>
+            <div><div className={s.countValue}>{profile ? compact(views) : '–'}</div><div className={s.countLabel}>views</div></div>
             <div><div className={s.countValue}>{profile ? compact(likes) : '–'}</div><div className={s.countLabel}>likes</div></div>
           </div>
         </div>
@@ -219,8 +214,8 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
             <section className={s.section} aria-label="Totals">
               <div className={s.sectionTitle}>Totals <span>{tab === 'tiktok' ? 'TikTok' : 'Instagram'} · {isSuper ? 'Super Moms posts' : 'Lumio videos'}</span></div>
               <div className={s.tiles}>
-                <div className={s.tile}><div className={s.tileValue}>{compact(views)}{acc?.growth && acc.growth.views > 0 && <span className={s.up}>+{compact(acc.growth.views)}</span>}</div><div className={s.tileLabel}>views · 30-day gain</div></div>
-                <div className={s.tile}><div className={s.tileValue}>{compact(likes)}{acc?.growth && acc.growth.likes > 0 && <span className={s.up}>+{compact(acc.growth.likes)}</span>}</div><div className={s.tileLabel}>likes · 30-day gain</div></div>
+                <div className={s.tile}><div className={s.tileValue}>{compact(views)}{acc?.growth && acc.growth.views > 0 && <span className={s.up}>+{compact(acc.growth.views)}</span>}</div><div className={s.tileLabel}>total views · green = last 30 days</div></div>
+                <div className={s.tile}><div className={s.tileValue}>{compact(likes)}{acc?.growth && acc.growth.likes > 0 && <span className={s.up}>+{compact(acc.growth.likes)}</span>}</div><div className={s.tileLabel}>total likes · green = last 30 days</div></div>
                 <div className={s.tile}><div className={s.tileValue}>{compact(sum(posts, 'comments'))}</div><div className={s.tileLabel}>comments</div></div>
                 <div className={s.tile}><div className={s.tileValue}>{compact(sum(posts, 'shares'))}</div><div className={s.tileLabel}>shares</div></div>
               </div>
