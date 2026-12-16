@@ -177,7 +177,10 @@ Deno.serve(async (req) => {
     if (!payloads[i]) { failed++; return }
     rows.push(...rowsFrom(payloads[i], a, today))
   })
-  for (const part of chunk(rows, 500)) {
+  // The same post can arrive from two accounts (one person, two Lumio logins on the same
+  // Instagram/TikTok). A batch with a post twice is refused whole, so keep one copy.
+  const unique = [...new Map(rows.map((r: any) => [`${r.platform}:${r.post_id}`, r])).values()]
+  for (const part of chunk(unique, 500)) {
     const { error } = await db.from('post_daily_stats')
       .upsert(part, { onConflict: 'snapshot_date,platform,post_id' })
     if (error) console.log('[snapshot] save failed:', error.message)

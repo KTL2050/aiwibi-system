@@ -29,14 +29,23 @@ const sum = (posts: Post[], k: 'views' | 'likes' | 'comments' | 'shares') => pos
 // Lumio and her brand-hashtag videos. Personal videos are never shown.
 async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: boolean): Promise<Profile> {
   const sb = getSupabase();
-  const [now, then, lumio, inv, subs] = await Promise.all([
+  const [saved, then, lumio, inv, subs, live] = await Promise.all([
     statsAsOf(isoDay(new Date()), c.id),
     statsAsOf(isoDay(new Date(Date.now() - 30 * 86400_000)), c.id),
     campaignOnly ? Promise.resolve(new Set<string>()) : lumioPostIds(c.id),
     sb.from('sm_invitations').select('id, status, posted_at, post_url, campaign:sm_campaigns(post_deadline)').eq('user_id', c.id),
     // Every Lumio video she submitted (link or hashtag), so the ones without numbers still show.
     campaignOnly ? Promise.resolve({ data: [], error: null }) : sb.from('submitted_content').select('platform, video_url, post_key, thumbnail_url, submitted_at').eq('user_id', c.id).limit(1000),
+    // Latest PostPeer copy of her accounts (supabase/admin_live_posts.sql), like the old admin page.
+    // If that function isn't there yet, the saved daily numbers are used alone.
+    sb.rpc('admin_live_posts', { p_user: c.id }),
   ]);
+  type Live = { platform: string; post_id: string | null; url: string | null; views: number | null; likes: number | null; comments: number | null; shares: number | null; published_at: string | null; thumb: string | null };
+  const liveRows = (live.error ? [] : (live.data ?? []) as Live[]).filter((x) => x.post_id);
+  // Numbers: the live copy first, then the saved daily numbers for anything it doesn't have.
+  const nowMap = new Map(saved.map((x) => [`${x.platform}:${x.post_id}`, x]));
+  for (const x of liveRows) nowMap.set(`${x.platform}:${x.post_id}`, { post_id: x.post_id as string, user_id: c.id, platform: x.platform, url: x.url, views: Number(x.views ?? 0), likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0), published_at: x.published_at });
+  const now = [...nowMap.values()];
   if (inv.error) throw inv.error;
   if (subs.error) throw subs.error;
   type Sub = { platform: string | null; video_url: string | null; post_key: string | null; thumbnail_url: string | null; submitted_at: string | null };
