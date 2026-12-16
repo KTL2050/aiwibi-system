@@ -39,6 +39,7 @@ export function demoProfile(c: PanelCreator, platforms: string[], isSuper: boole
         id: `${p}-${i}`, url: DEMO_VIDEOS[p][(i + Math.floor(r(6))) % DEMO_VIDEOS[p].length], thumb: null,
         published_at: new Date(Date.now() - (i * 4 + r(3)) * 86400_000).toISOString(),
         views, likes: Math.round(views * (0.06 + r(0.08))), comments: Math.round(views * 0.006), shares: Math.round(views * 0.004),
+        ...(i === 1 && p === 'tiktok' ? { views: 0, likes: 0, comments: 0, shares: 0, noStats: true } : {}), // a submitted video with no numbers yet
       };
     });
     accounts[p] = {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { initials, Skeleton, StarIcon } from '@/components/ui';
-import { isoDay, lumioPostIds, statsAsOf, type StatRow } from '@/lib/lumioVideos';
+import { isoDay, lumioPostIds, postKey, statsAsOf, type StatRow } from '@/lib/lumioVideos';
 import { getSupabase } from '@/lib/supabase';
 import { titleCase } from '@/lib/useAdmin';
 import { shortDate } from '@/lib/types';
@@ -13,7 +13,8 @@ export interface PanelCreator { id: string; full_name: string | null; email: str
 export interface PanelMember { level: 'super_mom' | 'basic'; upgraded_at: string; downgraded_at: string | null }
 
 export type Platform = 'instagram' | 'tiktok';
-export interface Post { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; comments: number; shares: number }
+/** noStats: a Lumio video she submitted that has no numbers yet (shown, but not added to the totals). */
+export interface Post { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; comments: number; shares: number; noStats?: boolean }
 interface Account { handle: string | null; photo: string | null; followers: number | null; posts: Post[]; growth: { views: number; likes: number } | null }
 interface Record_ { campaigns: number; firstTime: number; onTime: number; posted: number; paid: number; currency: string }
 export interface Profile { accounts: Partial<Record<Platform, Account>>; record: Record_ }
@@ -28,13 +29,24 @@ const sum = (posts: Post[], k: 'views' | 'likes' | 'comments' | 'shares') => pos
 // Lumio and her brand-hashtag videos. Personal videos are never shown.
 async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: boolean): Promise<Profile> {
   const sb = getSupabase();
-  const [now, then, lumio, inv] = await Promise.all([
+  const [now, then, lumio, inv, subs] = await Promise.all([
     statsAsOf(isoDay(new Date()), c.id),
     statsAsOf(isoDay(new Date(Date.now() - 30 * 86400_000)), c.id),
     campaignOnly ? Promise.resolve(new Set<string>()) : lumioPostIds(c.id),
     sb.from('sm_invitations').select('id, status, posted_at, post_url, campaign:sm_campaigns(post_deadline)').eq('user_id', c.id),
+    // Every Lumio video she submitted (link or hashtag), so the ones without numbers still show.
+    campaignOnly ? Promise.resolve({ data: [], error: null }) : sb.from('submitted_content').select('platform, video_url, post_key, thumbnail_url, submitted_at').eq('user_id', c.id).limit(1000),
   ]);
   if (inv.error) throw inv.error;
+  if (subs.error) throw subs.error;
+  type Sub = { platform: string | null; video_url: string | null; post_key: string | null; thumbnail_url: string | null; submitted_at: string | null };
+  const subPlat = (x: Sub): Platform | null => (x.platform === 'tiktok' || x.platform === 'instagram' ? x.platform : /tiktok\.com/i.test(x.video_url ?? '') ? 'tiktok' : /instagram\.com/i.test(x.video_url ?? '') ? 'instagram' : null);
+  const submitted = (subs.data ?? []) as Sub[];
+  // Short links (vt.tiktok.com/…) carry no video id: use the full link Lumio saved for them.
+  const short = submitted.filter((x) => !x.post_key && !postKey(x.video_url) && x.video_url).map((x) => x.video_url as string);
+  const res = short.length ? await sb.from('resolved_urls').select('raw_url, resolved_url').in('raw_url', short) : { data: [] };
+  const fullOf = new Map(((res.data ?? []) as { raw_url: string; resolved_url: string | null }[]).map((r) => [r.raw_url, r.resolved_url]));
+  const keyOf = (x: Sub) => x.post_key || postKey(x.video_url) || postKey(fullOf.get(x.video_url ?? ''));
   // @username and photo saved from PostPeer (supabase/social_accounts_profile.sql). Asked separately
   // so the panel still works if those columns aren't there yet.
   const who0 = await sb.from('social_accounts').select('platform, display_name, avatar_url').eq('user_id', c.id);
@@ -48,11 +60,20 @@ async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: b
   const before = new Map(then.map((x) => [`${x.platform}:${x.post_id}`, x]));
 
   const accounts: Profile['accounts'] = {};
-  for (const p of platforms as Platform[]) {
+  // Her connected platforms, plus any platform she submitted videos on.
+  const all = [...new Set([...(platforms as Platform[]), ...submitted.map(subPlat).filter((x): x is Platform => !!x)])];
+  for (const p of all) {
     const rows = now.filter((x) => x.platform === p && shown(x));
     const posts: Post[] = rows
-      .map((x) => ({ id: x.post_id, url: x.url, thumb: null, published_at: x.published_at, views: Number(x.views ?? 0), likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0) }))
-      .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
+      .map((x) => ({ id: x.post_id, url: x.url, thumb: null, published_at: x.published_at, views: Number(x.views ?? 0), likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0) }));
+    const have = new Set(posts.map((x) => x.id));
+    for (const x of submitted) {
+      const key = keyOf(x);
+      if (subPlat(x) !== p || (key && have.has(key))) continue;
+      if (key) have.add(key);
+      posts.push({ id: key ?? x.video_url ?? String(posts.length), url: x.video_url, thumb: x.thumbnail_url, published_at: x.submitted_at, views: 0, likes: 0, comments: 0, shares: 0, noStats: true });
+    }
+    posts.sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
     const old = rows.map((x) => before.get(`${x.platform}:${x.post_id}`)).filter((x): x is StatRow => !!x);
     const who = idOf(p);
     const name = who?.display_name?.trim() || null;
@@ -99,7 +120,9 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Platform | null>(null);
   const [badPhoto, setBadPhoto] = useState<string | null>(null); // an expired photo link falls back to initials
-  const tab = chosen ?? (platforms[0] as Platform | undefined) ?? null;
+  // Buttons for every platform with an account or submitted videos; open on one that has videos.
+  const tabs = profile ? (Object.keys(profile.accounts) as Platform[]) : (platforms as Platform[]);
+  const tab = chosen ?? (profile ? tabs.find((p) => profile.accounts[p]?.posts.length) : undefined) ?? tabs[0] ?? null;
 
   const platformKey = platforms.join(','); // a new [] each render must not reload the panel
   useEffect(() => {
@@ -167,9 +190,9 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
           <div className={`${s.line} ${s.tagline}`}>On Lumio since {shortDate(creator.created_at)}</div>
         </div>
 
-        {platforms.length > 1 && (
+        {tabs.length > 1 && (
           <div className={s.platforms} role="tablist" aria-label="Account">
-            {(platforms as Platform[]).map((p) => (
+            {tabs.map((p) => (
               <button key={p} type="button" role="tab" aria-selected={tab === p} className={`${s.platform} ${tab === p ? s.platformOn : ''}`} onClick={() => setChosen(p)}>
                 {p === 'tiktok' ? 'TikTok' : 'Instagram'}
               </button>
@@ -193,8 +216,11 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
                 <div className={s.tile}><div className={s.tileValue}>{compact(sum(posts, 'shares'))}</div><div className={s.tileLabel}>shares</div></div>
               </div>
 
-              {posts.length === 0 ? <p className={s.empty}>{isSuper ? 'No Super Moms posts on this account yet.' : 'No Lumio videos (submitted links or hashtag videos) with numbers on this account yet.'}</p> : (
+              {posts.length === 0 ? <p className={s.empty}>{isSuper ? 'No Super Moms posts on this account yet.' : 'No Lumio videos (submitted links or hashtag videos) on this account yet.'}</p> : (
                 <VideoGrid posts={posts.slice(0, 12)} />
+              )}
+              {posts.some((x) => x.noStats) && (
+                <p className={s.note}>{posts.filter((x) => x.noStats).length} of these {posts.length} videos {posts.filter((x) => x.noStats).length === 1 ? 'has' : 'have'} no numbers yet: posted from an account that isn&apos;t connected, or not collected yet. Totals count only videos with numbers.</p>
               )}
             </section>
           </>

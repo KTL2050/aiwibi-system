@@ -8,7 +8,7 @@ import { getSupabase } from './supabase';
 /** The id a link points at: TikTok's video number or Instagram's post code. */
 export function postKey(url: string | null | undefined): string | null {
   const u = String(url ?? '');
-  return u.match(/tiktok\.com\/.*\/video\/(\d+)/i)?.[1] ?? u.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i)?.[1] ?? null;
+  return u.match(/tiktok\.com\/.*\/(?:video|photo)\/(\d+)/i)?.[1] ?? u.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i)?.[1] ?? null;
 }
 
 /** Newest numbers Lumio has for a video (see supabase/admin_dashboard.sql). */
