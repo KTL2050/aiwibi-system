@@ -1,6 +1,6 @@
 // Creators and their Lumio video numbers, shared by the admin Dashboard and Reports.
 import type { PanelMember } from '@/app/admin/members/ProfilePanel';
-import { isoDay, lumioPostIds, statsAsOf, type StatRow } from '@/lib/lumioVideos';
+import { isoDay, lumioPostIds, lumioStatsAsOf, type StatRow } from '@/lib/lumioVideos';
 import { pickPhoto } from '@/lib/photo';
 import { getSupabase } from '@/lib/supabase';
 
@@ -23,13 +23,18 @@ const DAY = 86400_000;
 export async function loadCreators(): Promise<DashRaw> {
   const sb = getSupabase();
   const today = new Date();
-  const [p, m, soc, lumio, now, then, live, review, due] = await Promise.all([
+  // Lumio video ids first, then only their numbers (both dates side by side).
+  const lumioP = lumioPostIds();
+  const statsP = lumioP.then((set) => Promise.all([
+    lumioStatsAsOf(isoDay(today), [...set]),
+    lumioStatsAsOf(isoDay(new Date(today.getTime() - 30 * DAY)), [...set]),
+  ]));
+  const [p, m, soc, lumio, [now, then], live, review, due] = await Promise.all([
     sb.from('profiles').select('id, full_name, email, country, brand, created_at, avatar_url').eq('role', 'mother'),
     sb.from('sm_members').select('user_id, level, upgraded_at, downgraded_at'),
     sb.from('social_accounts').select('user_id, platform, avatar_url'),
-    lumioPostIds(),
-    statsAsOf(isoDay(today)),
-    statsAsOf(isoDay(new Date(today.getTime() - 30 * DAY))),
+    lumioP,
+    statsP,
     sb.from('sm_campaigns').select('id', { count: 'exact', head: true }).eq('status', 'live'),
     sb.from('sm_drafts').select('id', { count: 'exact', head: true }).is('decision', null),
     sb.from('sm_payments').select('id', { count: 'exact', head: true }).in('status', ['due', 'review']),

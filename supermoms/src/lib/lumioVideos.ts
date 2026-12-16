@@ -32,6 +32,19 @@ export async function statsAsOf(day: string, userId?: string): Promise<StatRow[]
   return out;
 }
 
+/** Latest numbers as of `day` for the given videos only (fast: supabase/lumio_stats_fast.sql). */
+export async function lumioStatsAsOf(day: string, ids: string[]): Promise<StatRow[]> {
+  const sb = getSupabase();
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 400) chunks.push(ids.slice(i, i + 400));
+  const parts = await Promise.all(chunks.map(async (c) => {
+    const { data, error } = await sb.rpc('lumio_stats_as_of', { p_ids: c, p_day: day });
+    if (error) throw error;
+    return (data ?? []) as StatRow[];
+  }));
+  return parts.flat();
+}
+
 /** Post ids of Lumio videos (submitted links and hashtag videos), optionally for one mom. */
 export async function lumioPostIds(userId?: string): Promise<Set<string>> {
   const sb = getSupabase();

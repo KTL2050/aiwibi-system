@@ -41,27 +41,38 @@ export function useAdmin(): State {
         const { data: { session } } = await sb.auth.getSession();
         if (!session) { window.location.replace(LOGIN); return; }
 
+        // Moving between admin pages: show the page straight away with the profile
+        // remembered for this browser tab, and re-check it below. (The database
+        // checks the admin's rights on every request anyway.)
+        const key = `sm-admin:${session.user.id}`;
+        try {
+          const saved = sessionStorage.getItem(key);
+          if (saved && !cancelled) setState({ status: 'ready', admin: JSON.parse(saved) as AdminProfile });
+        } catch { /* no saved profile */ }
+
         const { data: p, error } = await sb
           .from('profiles').select('full_name, role, country, brand, admin_countries, admin_brands')
           .eq('id', session.user.id).maybeSingle();
         if (error) throw error;
-        if (p?.role !== 'admin' && p?.role !== 'superadmin') { window.location.replace('/mothersdas'); return; }
+        if (p?.role !== 'admin' && p?.role !== 'superadmin') {
+          try { sessionStorage.removeItem(key); } catch { /* ignore */ }
+          window.location.replace('/mothersdas'); return;
+        }
 
         const all = (list: string[] | null, own: string | null, options: readonly string[]) =>
           p.role === 'superadmin' || list?.includes('all') ? [...options] : (list ?? (own ? [own] : []));
 
-        if (!cancelled) {
-          setState({
-            status: 'ready',
-            admin: {
-              userId: session.user.id,
-              fullName: p.full_name,
-              role: p.role,
-              countries: all(p.admin_countries, p.country, COUNTRIES),
-              brands: all(p.admin_brands, p.brand, BRANDS),
-            },
-          });
-        }
+        const admin: AdminProfile = {
+          userId: session.user.id,
+          fullName: p.full_name,
+          role: p.role,
+          countries: all(p.admin_countries, p.country, COUNTRIES),
+          brands: all(p.admin_brands, p.brand, BRANDS),
+        };
+        const fresh = JSON.stringify(admin);
+        let same = false;
+        try { same = sessionStorage.getItem(key) === fresh; sessionStorage.setItem(key, fresh); } catch { /* ignore */ }
+        if (!cancelled && !same) setState({ status: 'ready', admin });
       } catch (e) {
         if (!cancelled) setState({ status: 'error', message: e instanceof Error ? e.message : 'Something went wrong' });
       }
