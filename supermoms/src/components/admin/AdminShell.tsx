@@ -9,11 +9,11 @@ import { LOGIN } from '@/lib/useSuperMom';
 import { AdminBell, useAdminNotices } from './AdminBell';
 import s from './admin.module.css';
 
-export type AdminSection = 'dashboard' | 'campaigns' | 'review' | 'payments' | 'members' | 'reports';
+export type AdminSection = 'dashboard' | 'campaigns' | 'review' | 'payments' | 'members' | 'reports' | 'rewards';
 
 // `old: true` = still on the old Lumio admin page until its new version is built
 // (a full page load to the site root, outside this app).
-type NavItem = { key: AdminSection | 'old-rewards' | 'old-settings'; label: string; href: string; old?: boolean };
+type NavItem = { key: AdminSection | 'old-settings'; label: string; href: string; old?: boolean };
 const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'Lumio',
@@ -21,7 +21,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'dashboard', label: 'Dashboard', href: '/admin/' },
       { key: 'members', label: 'Members', href: '/admin/members/' },
       { key: 'reports', label: 'Reports', href: '/admin/reports/' },
-      { key: 'old-rewards', label: 'Rewards', href: '/adminreward', old: true },
+      { key: 'rewards', label: 'Rewards', href: '/admin/rewards/' },
       { key: 'old-settings', label: 'Settings', href: '/Adminsettings', old: true },
     ],
   },
@@ -37,18 +37,19 @@ const NAV: { group: string; items: NavItem[] }[] = [
 
 /** Numbers for the menu: drafts waiting for a decision, and payments still to send. */
 function useBadges(ready: boolean, demo: boolean) {
-  const [counts, setCounts] = useState<{ review?: number; payments?: number }>({});
+  const [counts, setCounts] = useState<{ review?: number; payments?: number; rewards?: number }>({});
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
     (async () => {
-      if (demo) { if (!cancelled) setCounts({ review: 7, payments: 6 }); return; }
+      if (demo) { if (!cancelled) setCounts({ review: 7, payments: 6, rewards: 3 }); return; }
       const sb = getSupabase();
-      const [r, p] = await Promise.all([
+      const [r, p, w] = await Promise.all([
         sb.from('sm_drafts').select('id', { count: 'exact', head: true }).is('decision', null),
         sb.from('sm_payments').select('id', { count: 'exact', head: true }).in('status', ['due', 'review']),
+        sb.from('reward_redemptions').select('id', { count: 'exact', head: true }).not('status', 'in', '("Delivered","Cancelled")'),
       ]);
-      if (!cancelled) setCounts({ review: r.count ?? undefined, payments: p.count ?? undefined });
+      if (!cancelled) setCounts({ review: r.count ?? undefined, payments: p.count ?? undefined, rewards: w.count ?? undefined });
     })();
     return () => { cancelled = true; };
   }, [ready, demo]);
@@ -70,7 +71,7 @@ export function AdminShell({ section, title, sub, action, children }: {
   const [menuOpen, setMenuOpen] = useState(false);
   const badges = useBadges(state.status === 'ready', demo);
   const notices = useAdminNotices(state.status === 'ready', demo);
-  const waitingTotal = (badges.review ?? 0) + (badges.payments ?? 0);
+  const waitingTotal = (badges.review ?? 0) + (badges.payments ?? 0) + (badges.rewards ?? 0);
 
   // Phone menu: Escape closes it, and the page behind does not scroll while it is open.
   useEffect(() => {
@@ -113,7 +114,7 @@ export function AdminShell({ section, title, sub, action, children }: {
                   </a>
                 );
               }
-              const count = n.key === 'review' ? badges.review : n.key === 'payments' ? badges.payments : undefined;
+              const count = n.key === 'review' ? badges.review : n.key === 'payments' ? badges.payments : n.key === 'rewards' ? badges.rewards : undefined;
               return (
                 <Link key={n.key} href={n.href + keep} onClick={() => setMenuOpen(false)} className={`${s.navItem} ${n.key === section ? s.navOn : ''}`}
                   aria-current={n.key === section ? 'page' : undefined}>

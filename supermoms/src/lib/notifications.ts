@@ -21,6 +21,7 @@ const IN_APP: Record<string, string> = {
   'sm-earnings.html': '/earnings/',
   'admindash.html': '/admin/',
   'admincont.html': '/admin/members/', // "new mom joined"
+  'adminreward.html': '/admin/rewards/', // "reward requested"
   'admin-sm-review.html': '/admin/review/',
   'admin-sm-payments.html': '/admin/payments/',
 };

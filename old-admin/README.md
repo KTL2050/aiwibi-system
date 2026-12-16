@@ -5,5 +5,8 @@ The live site refuses this folder (see `_redirects`), and the old addresses
 (/admindash, /admincont, /admincamp, /adminperf) redirect to the new Dashboard.
 `adminreport.html` followed the same day: /adminreport now redirects to the new
 Reports page (/sm/admin/reports/, Creators tab).
+`adminreward.html` too: /adminreward now redirects to the new Rewards page
+(/sm/admin/rewards/). Adding and editing rewards stays on Adminsettings.html
+until the new Settings is built.
 
 Kept rather than deleted: deleting them is Ivan's call.

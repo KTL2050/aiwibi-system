@@ -35,7 +35,8 @@
 /admincamp                /sm/admin/          301!
 /adminperf.html           /sm/admin/          301!
 /adminperf                /sm/admin/          301!
-/adminreward.html         /adminreward        301!
+/adminreward.html         /sm/admin/rewards/  301!
+/adminreward              /sm/admin/rewards/  301!
 /adminreport.html         /sm/admin/reports/  301!
 /adminreport              /sm/admin/reports/  301!
 
