@@ -71,8 +71,10 @@
 .navOn::before { content: ''; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: var(--marigold); }
 .sideFoot { margin-top: auto; padding: 8px; font-size: 12px; color: rgba(255, 255, 255, 0.45); }
 .sideFoot a { color: rgba(255, 255, 255, 0.7); text-decoration: underline; }
-.signOut { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: rgba(255, 255, 255, 0.7); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.signOut:hover { color: #fff; }
+.signOut { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 12px; background: rgba(255, 255, 255, 0.06); font: inherit; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.85); cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.signOut:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.32); color: #fff; }
+.signOut:focus-visible { outline: 3px solid var(--marigold, #f2a93b); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .signOut { transition: none; } }
 .navGroup { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
 .navGroupLabel { padding: 0 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: rgba(255, 255, 255, 0.38); }
 .navOld { font-size: 12px; color: rgba(255, 255, 255, 0.4); }
