@@ -14,7 +14,7 @@ export interface PanelMember { level: 'super_mom' | 'basic'; upgraded_at: string
 
 export type Platform = 'instagram' | 'tiktok';
 /** noStats: a Lumio video she submitted that has no numbers yet (shown, but not added to the totals). */
-export interface Post { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; comments: number; shares: number; noStats?: boolean; viewsHidden?: boolean }
+export interface Post { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; comments: number; shares: number; noStats?: boolean; viewsHidden?: boolean; reason?: string }
 interface Account { handle: string | null; photo: string | null; followers: number | null; posts: Post[]; growth: { views: number; likes: number } | null }
 interface Record_ { campaigns: number; firstTime: number; onTime: number; posted: number; paid: number; currency: string }
 export interface Profile { accounts: Partial<Record<Platform, Account>>; record: Record_ }
@@ -83,11 +83,22 @@ async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: b
     const posts: Post[] = rows
       .map((x) => ({ id: x.post_id, url: x.url, thumb: null, published_at: x.published_at, views: Number(x.views ?? 0), viewsHidden: x.views == null, likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0) }));
     const have = new Set(posts.map((x) => x.id));
+    // Why a submitted video has no numbers, when we can tell.
+    const handleOf = (u: string | null | undefined) => String(u ?? '').match(/tiktok\.com\/@([^/?]+)/i)?.[1]?.toLowerCase() ?? null;
+    const hers = new Set(now.filter((r) => r.platform === 'tiktok').map((r) => handleOf(r.url)).filter((h): h is string => !!h));
+    const reasonOf = (x: Sub, key: string | null) => {
+      const h = p === 'tiktok' ? handleOf(fullOf.get(x.video_url ?? '') ?? x.video_url) : null;
+      if (h && hers.size && !hers.has(h)) return `Other account: @${h}`;
+      if (!platforms.includes(p)) return `${p === 'tiktok' ? 'TikTok' : 'Instagram'} not connected`;
+      if (!key) return "Link can't be read";
+      if (x.submitted_at && Date.now() - new Date(x.submitted_at).getTime() < 2 * 86400_000) return 'Added recently: numbers come overnight';
+      return 'Not found on her account';
+    };
     for (const x of submitted) {
       const key = keyOf(x);
       if (subPlat(x) !== p || (key && have.has(key))) continue;
       if (key) have.add(key);
-      posts.push({ id: key ?? x.video_url ?? String(posts.length), url: x.video_url, thumb: x.thumbnail_url, published_at: x.submitted_at, views: 0, likes: 0, comments: 0, shares: 0, noStats: true });
+      posts.push({ id: key ?? x.video_url ?? String(posts.length), url: x.video_url, thumb: x.thumbnail_url, published_at: x.submitted_at, views: 0, likes: 0, comments: 0, shares: 0, noStats: true, reason: reasonOf(x, key) });
     }
     posts.sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
     const old = rows.map((x) => before.get(`${x.platform}:${x.post_id}`)).filter((x): x is StatRow => !!x);

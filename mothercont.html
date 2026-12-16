@@ -1548,6 +1548,22 @@ const res = await fetch(`${SUPABASE_URL}/functions/v1/oembed-preview`, {
       }
     }
 
+    // A TikTok video must be on her connected account: Lumio only gets numbers from there.
+    const ttHandle = (fullUrl.match(/tiktok\.com\/@([^/?]+)/i) || [])[1]?.toLowerCase()
+    if (ttHandle) {
+      const { data: own } = await supabase.from('post_daily_stats').select('url')
+        .eq('user_id', session.user.id).eq('platform', 'tiktok')
+        .order('snapshot_date', { ascending: false }).limit(1000)
+      const handleOf = u => (String(u || '').match(/tiktok\.com\/@([^/?]+)/i) || [])[1]?.toLowerCase()
+      const mine = new Set((own || []).map(r => handleOf(r.url)).filter(Boolean))
+      if (mine.size && !mine.has(ttHandle)) {
+        showLinkFeedback('err', `This video is on @${ttHandle}, but your connected TikTok is @${[...mine].join(' / @')}. Lumio can only count videos from your connected account. Post it there, or connect that account.`)
+        submitBtn.disabled = false
+        submitBtn.style.opacity = ''
+        return
+      }
+    }
+
     const { error } = await supabase.from('submitted_content').insert({
       user_id: session.user.id,
       platform: detected,
