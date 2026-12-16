@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { initials, Skeleton, StarIcon } from '@/components/ui';
+import { isoDay, lumioPostIds, statsAsOf, type StatRow } from '@/lib/lumioVideos';
 import { getSupabase } from '@/lib/supabase';
 import { titleCase } from '@/lib/useAdmin';
 import { shortDate } from '@/lib/types';
@@ -21,44 +22,48 @@ const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact'
 const full = (n: number) => new Intl.NumberFormat('en-UG').format(n);
 const sum = (posts: Post[], k: 'views' | 'likes' | 'comments' | 'shares') => posts.reduce((a, p) => a + p[k], 0);
 
-/* ---------- real data: daily video stats from Lumio, plus her Super Moms history ---------- */
-async function loadProfile(c: PanelCreator, platforms: string[]): Promise<Profile> {
+/* ---------- real data: Lumio's video numbers (all time), plus her Super Moms history ---------- */
+// Only Lumio videos are shown: a Super Mom's panel shows the videos she posted
+// for Super Moms campaigns; a Basic creator's shows the links she submitted on
+// Lumio and her brand-hashtag videos. Personal videos are never shown.
+async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: boolean): Promise<Profile> {
   const sb = getSupabase();
-  const day = (d: number) => new Date(Date.now() - d * 86400_000).toISOString().slice(0, 10);
-  const [stats, inv] = await Promise.all([
-    sb.from('post_daily_stats')
-      .select('platform, post_id, url, views, likes, comments, shares, published_at, snapshot_date')
-      .eq('user_id', c.id).gte('snapshot_date', day(35))
-      .order('snapshot_date', { ascending: false }).limit(5000),
-    sb.from('sm_invitations').select('id, status, posted_at, campaign:sm_campaigns(post_deadline)').eq('user_id', c.id),
+  const [now, then, lumio, inv] = await Promise.all([
+    statsAsOf(isoDay(new Date()), c.id),
+    statsAsOf(isoDay(new Date(Date.now() - 30 * 86400_000)), c.id),
+    campaignOnly ? Promise.resolve(new Set<string>()) : lumioPostIds(c.id),
+    sb.from('sm_invitations').select('id, status, posted_at, post_url, campaign:sm_campaigns(post_deadline)').eq('user_id', c.id),
   ]);
-  if (stats.error) throw stats.error;
   if (inv.error) throw inv.error;
   // @username and photo saved from PostPeer (supabase/social_accounts_profile.sql). Asked separately
   // so the panel still works if those columns aren't there yet.
   const who0 = await sb.from('social_accounts').select('platform, display_name, avatar_url').eq('user_id', c.id);
   const idOf = (p: string) => (who0.error ? null : (who0.data ?? []).find((x) => x.platform === p)) as { display_name: string | null; avatar_url: string | null } | null | undefined;
 
+  // Campaign post links, to pick her Super Moms posts out of the tracked videos.
+  const postLinks = ((inv.data ?? []) as { post_url: string | null }[]).map((i) => i.post_url).filter((u): u is string => !!u);
+  const isCampaignPost = (x: StatRow) =>
+    postLinks.some((u) => u.includes(x.post_id) || (!!x.url && u.split('?')[0].replace(/\/$/, '') === x.url.split('?')[0].replace(/\/$/, '')));
+  const shown = (x: StatRow) => (campaignOnly ? isCampaignPost(x) : lumio.has(x.post_id));
+  const before = new Map(then.map((x) => [`${x.platform}:${x.post_id}`, x]));
+
   const accounts: Profile['accounts'] = {};
   for (const p of platforms as Platform[]) {
-    const rows = (stats.data ?? []).filter((x) => x.platform === p);
-    const latest = new Map<string, Post>();
-    const old = new Map<string, { views: number; likes: number }>();
-    const cutoff = day(30);
-    for (const x of rows) { // newest snapshot first
-      const post = { id: x.post_id, url: x.url, thumb: null, published_at: x.published_at, views: Number(x.views ?? 0), likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0) };
-      if (!latest.has(x.post_id)) latest.set(x.post_id, post);
-      if (x.snapshot_date <= cutoff && !old.has(x.post_id)) old.set(x.post_id, { views: post.views, likes: post.likes });
-    }
-    const posts = [...latest.values()].sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
-    const before = [...old.values()];
+    const rows = now.filter((x) => x.platform === p && shown(x));
+    const posts: Post[] = rows
+      .map((x) => ({ id: x.post_id, url: x.url, thumb: null, published_at: x.published_at, views: Number(x.views ?? 0), likes: Number(x.likes ?? 0), comments: Number(x.comments ?? 0), shares: Number(x.shares ?? 0) }))
+      .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
+    const old = rows.map((x) => before.get(`${x.platform}:${x.post_id}`)).filter((x): x is StatRow => !!x);
     const who = idOf(p);
     const name = who?.display_name?.trim() || null;
     accounts[p] = {
       handle: name && !/\s/.test(name) && !name.startsWith('@') ? `@${name}` : name,
       photo: who?.avatar_url ?? null,
       followers: null, posts, // followers: PostPeer's free account list doesn't include them
-      growth: posts.length ? { views: sum(posts, 'views') - before.reduce((a, o) => a + o.views, 0), likes: sum(posts, 'likes') - before.reduce((a, o) => a + o.likes, 0) } : null,
+      growth: posts.length ? {
+        views: sum(posts, 'views') - old.reduce((a, o) => a + Number(o.views ?? 0), 0),
+        likes: sum(posts, 'likes') - old.reduce((a, o) => a + Number(o.likes ?? 0), 0),
+      } : null,
     };
   }
 
@@ -100,7 +105,7 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
   useEffect(() => {
     let cancelled = false;
     const list = platformKey ? platformKey.split(',') : [];
-    (demo && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SM_PREVIEW === '1') ? import('@/demo/profile').then((d) => d.demoProfile(creator, list, isSuper)) : loadProfile(creator, list))
+    (demo && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SM_PREVIEW === '1') ? import('@/demo/profile').then((d) => d.demoProfile(creator, list, isSuper)) : loadProfile(creator, list, isSuper))
       .then((p) => { if (!cancelled) setProfile(p); })
       .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load her profile'); });
     return () => { cancelled = true; };
@@ -180,7 +185,7 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
         ) : (
           <>
             <section className={s.section} aria-label="Totals">
-              <div className={s.sectionTitle}>Totals <span>{tab === 'tiktok' ? 'TikTok' : 'Instagram'} · all tracked videos</span></div>
+              <div className={s.sectionTitle}>Totals <span>{tab === 'tiktok' ? 'TikTok' : 'Instagram'} · {isSuper ? 'Super Moms posts' : 'Lumio videos'}</span></div>
               <div className={s.tiles}>
                 <div className={s.tile}><div className={s.tileValue}>{compact(views)}{acc?.growth && acc.growth.views > 0 && <span className={s.up}>+{compact(acc.growth.views)}</span>}</div><div className={s.tileLabel}>views · 30-day gain</div></div>
                 <div className={s.tile}><div className={s.tileValue}>{compact(likes)}{acc?.growth && acc.growth.likes > 0 && <span className={s.up}>+{compact(acc.growth.likes)}</span>}</div><div className={s.tileLabel}>likes · 30-day gain</div></div>
@@ -188,7 +193,7 @@ export function ProfilePanel({ creator, member, platforms, demo, onClose }: {
                 <div className={s.tile}><div className={s.tileValue}>{compact(sum(posts, 'shares'))}</div><div className={s.tileLabel}>shares</div></div>
               </div>
 
-              {posts.length === 0 ? <p className={s.empty}>No videos tracked on this account yet.</p> : (
+              {posts.length === 0 ? <p className={s.empty}>{isSuper ? 'No Super Moms posts on this account yet.' : 'No Lumio videos (submitted links or hashtag videos) with numbers on this account yet.'}</p> : (
                 <VideoGrid posts={posts.slice(0, 12)} />
               )}
             </section>

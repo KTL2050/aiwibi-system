@@ -25,13 +25,18 @@
 /motherperf.html          /motherperf         301!
 /mothercamp.html          /mothercamp         301!
 
-# Admin pages
-/admindash.html           /admindash          301!
-/admincont.html           /admincont          301!
+# Admin pages. Dashboard, Content, Campaigns and Performance moved into Lumio
+# Admin (/sm/admin/, 16 Dec 2026); their old files are kept in /old-admin.
+/admindash.html           /sm/admin/          301!
+/admindash                /sm/admin/          301!
+/admincont.html           /sm/admin/          301!
+/admincont                /sm/admin/          301!
+/admincamp.html           /sm/admin/          301!
+/admincamp                /sm/admin/          301!
+/adminperf.html           /sm/admin/          301!
+/adminperf                /sm/admin/          301!
 /adminreward.html         /adminreward        301!
 /adminreport.html         /adminreport        301!
-/admincamp.html           /admincamp          301!
-/adminperf.html           /adminperf          301!
 
 # Settings: the file is "Adminsettings.html" (capital A) but links say
 # "adminsettings.html" — both spellings land on the file's own name.
@@ -50,3 +55,4 @@
 # (the Super Moms source lives in /supermoms; the built app is served from /sm)
 /supermoms/*              /sm/404.html          404!
 /supabase/*               /sm/404.html          404!
+/old-admin/*              /sm/404.html          404!

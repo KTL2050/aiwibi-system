@@ -42,6 +42,7 @@
   position: sticky;
   top: 0;
   height: 100dvh;
+  overflow-y: auto;
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 22px; }
 .wordmark { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.6px; display: inline-flex; align-items: center; }
@@ -70,6 +71,11 @@
 .navOn::before { content: ''; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: var(--marigold); }
 .sideFoot { margin-top: auto; padding: 8px; font-size: 12px; color: rgba(255, 255, 255, 0.45); }
 .sideFoot a { color: rgba(255, 255, 255, 0.7); text-decoration: underline; }
+.signOut { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: rgba(255, 255, 255, 0.7); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.signOut:hover { color: #fff; }
+.navGroup { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.navGroupLabel { padding: 0 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: rgba(255, 255, 255, 0.38); }
+.navOld { font-size: 12px; color: rgba(255, 255, 255, 0.4); }
 
 .main { flex: 1; min-width: 0; padding: 26px 32px 60px; }
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; max-width: 1080px; }
@@ -81,11 +87,38 @@
 .navLabel { flex: 1; }
 .navCount { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 
+.headRight { display: flex; align-items: center; gap: 12px; }
+
+/* notification bell */
+.bellWrap { position: relative; }
+.bell { position: relative; width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--border); background: #fff; color: var(--navy); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.bell:hover { background: var(--brand-soft); }
+.bell:focus-visible { outline: 3px solid var(--brand-soft); border-color: var(--brand); }
+.bellCount { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
+.bellPanel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: min(380px, calc(100vw - 24px)); background: #fff; border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 14px 40px rgba(29, 18, 49, 0.16); overflow: hidden; }
+.bellHead { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.bellHead b { font-family: var(--display); font-size: 16px; }
+.bellAll { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--brand); cursor: pointer; padding: 4px 0; }
+.bellAll:disabled { color: var(--muted); cursor: default; }
+.bellList { max-height: 420px; overflow-y: auto; }
+.bellEmpty { padding: 22px 16px; margin: 0; font-size: 13.5px; color: var(--muted); text-align: center; }
+.bellItem { width: 100%; display: flex; gap: 10px; text-align: left; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; color: inherit; padding: 12px 16px; cursor: pointer; }
+.bellItem:last-child { border-bottom: 0; }
+.bellItem:hover, .bellItem:focus-visible { background: var(--bg); }
+.bellDot { flex: 0 0 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: transparent; }
+.bellUnread .bellDot { background: var(--coral); }
+.bellUnread { background: #fcfaff; }
+.bellText { display: grid; gap: 2px; min-width: 0; font-size: 13px; color: var(--muted); }
+.bellText b { font-size: 13.5px; color: var(--navy); font-weight: 600; }
+.bellText em { font-style: normal; font-size: 12px; }
+
 /* phone-only pieces, hidden on a computer */
 .mbar, .scrim, .closeBtn { display: none; }
 
 @media (max-width: 860px) {
   .shell { flex-direction: column; }
+  .bellDesk { display: none; }
+  .mbar .bell { border: 0; background: none; }
 
   /* sticky top bar */
   .mbar {

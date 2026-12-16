@@ -66,7 +66,8 @@
 .cell iframe { position: absolute; left: 0; right: 0; width: 100%; border: 0; }
 .frameTt { bottom: 0; height: auto; aspect-ratio: 9 / 16; }
 .frameIg { top: 0; height: 300%; transform-origin: 50% 0; transform: translateY(-72px) scale(1.34); pointer-events: none; }
-.cellDate, .cellStats, .cellOpen { z-index: 2; }
+.cellDate, .cellStats, .cellOpen, .cellCaption { z-index: 2; }
+.cellCaption { position: absolute; left: 6px; right: 6px; bottom: 24px; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); pointer-events: none; }
 .cellLive .cellStats, .cellLive .cellDate { pointer-events: none; }
 .cellOpen { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(29, 18, 49, 0.55); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .cellOpen:hover, .cellOpen:focus-visible { background: var(--violet); }

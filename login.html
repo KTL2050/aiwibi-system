@@ -763,7 +763,7 @@
   async function redirectForRole(role, userId) {
     localStorage.setItem('aiwibi_last_role', role);
     if (role === 'admin' || role === 'superadmin') {
-      window.location.href = 'admindash.html';
+      window.location.href = '/sm/admin/'; // Lumio Admin (the Super Moms app)
       return;
     }
 

@@ -59,7 +59,7 @@ export function useSuperMom(): State {
         const uid = session.user.id;
 
         const { data: profile } = await sb.from('profiles').select('full_name, role, country, avatar_url').eq('id', uid).maybeSingle();
-        if (profile?.role === 'admin' || profile?.role === 'superadmin') { window.location.replace('/admindash'); return; }
+        if (profile?.role === 'admin' || profile?.role === 'superadmin') { window.location.replace('/sm/admin/'); return; }
 
         const { data: isSm, error: smErr } = await sb.rpc('sm_is_super_mom');
         if (smErr) throw smErr;

@@ -14,7 +14,7 @@ import s from './ProfilePanel.module.css';
   Every tile has an "Open" link to the post.
 */
 
-export interface GridPost { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number }
+export interface GridPost { id: string; url: string | null; thumb: string | null; published_at: string | null; views: number; likes: number; caption?: string }
 
 const MAX_PLAYING = 3;
 const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
@@ -88,7 +88,7 @@ function Tile({ post, visible, playing, onVisible }: {
     return () => { window.removeEventListener('message', onMessage); f?.removeEventListener('load', onLoad); };
   }, [tt, loaded, send]);
 
-  const label = `Video, ${full(post.views)} views, ${full(post.likes)} likes`;
+  const label = `${post.caption ? `${post.caption}'s video` : 'Video'}, ${full(post.views)} views, ${full(post.likes)} likes`;
   return (
     <div ref={box} className={`${s.cell} ${post.thumb || tt || ig ? '' : s.cellPlain} ${loaded ? s.cellLive : ''}`} role="group" aria-label={label}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -103,13 +103,14 @@ function Tile({ post, visible, playing, onVisible }: {
           allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />
       )}
       {post.published_at && <span className={s.cellDate}>{shortDate(post.published_at)}</span>}
+      {post.caption && <span className={s.cellCaption}>{post.caption}</span>}
       {link && <a className={s.cellOpen} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open on ${tt ? 'TikTok' : ig ? 'Instagram' : 'the site'}`}>↗</a>}
       <span className={s.cellStats}><span><Play />{compact(post.views)}</span><span><Heart />{compact(post.likes)}</span></span>
     </div>
   );
 }
 
-export function VideoGrid({ posts }: { posts: GridPost[] }) {
+export function VideoGrid({ posts, className }: { posts: GridPost[]; className?: string }) {
   const [visible, setVisible] = useState<Set<string>>(() => new Set());
   const onVisible = useCallback((id: string, on: boolean) => {
     setVisible((prev) => {
@@ -123,7 +124,7 @@ export function VideoGrid({ posts }: { posts: GridPost[] }) {
   const playingIds = new Set(posts.filter((p) => visible.has(p.id) && tiktokId(p.url)).slice(0, MAX_PLAYING).map((p) => p.id));
 
   return (
-    <div className={s.grid}>
+    <div className={`${s.grid} ${className ?? ''}`}>
       {posts.map((p) => <Tile key={p.id} post={p} visible={visible.has(p.id)} playing={playingIds.has(p.id)} onVisible={onVisible} />)}
     </div>
   );

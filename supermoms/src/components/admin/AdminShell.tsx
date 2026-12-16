@@ -5,16 +5,35 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Card, Skeleton } from '@/components/ui';
 import { getSupabase } from '@/lib/supabase';
 import { useAdmin, type AdminProfile } from '@/lib/useAdmin';
+import { LOGIN } from '@/lib/useSuperMom';
+import { AdminBell, useAdminNotices } from './AdminBell';
 import s from './admin.module.css';
 
-export type AdminSection = 'campaigns' | 'review' | 'payments' | 'members' | 'reports';
+export type AdminSection = 'dashboard' | 'campaigns' | 'review' | 'payments' | 'members' | 'reports';
 
-const NAV: { key: AdminSection; label: string; href: string }[] = [
-  { key: 'campaigns', label: 'Campaigns', href: '/admin/campaigns/' },
-  { key: 'review', label: 'Draft review', href: '/admin/review/' },
-  { key: 'payments', label: 'Payments', href: '/admin/payments/' },
-  { key: 'members', label: 'Members', href: '/admin/members/' },
-  { key: 'reports', label: 'Reports', href: '/admin/reports/' },
+// `old: true` = still on the old Lumio admin page until its new version is built
+// (a full page load to the site root, outside this app).
+type NavItem = { key: AdminSection | 'old-reports' | 'old-rewards' | 'old-settings'; label: string; href: string; old?: boolean };
+const NAV: { group: string; items: NavItem[] }[] = [
+  {
+    group: 'Lumio',
+    items: [
+      { key: 'dashboard', label: 'Dashboard', href: '/admin/' },
+      { key: 'members', label: 'Members', href: '/admin/members/' },
+      { key: 'old-reports', label: 'Reports', href: '/adminreport', old: true },
+      { key: 'old-rewards', label: 'Rewards', href: '/adminreward', old: true },
+      { key: 'old-settings', label: 'Settings', href: '/Adminsettings', old: true },
+    ],
+  },
+  {
+    group: 'Super Moms',
+    items: [
+      { key: 'campaigns', label: 'Campaigns', href: '/admin/campaigns/' },
+      { key: 'review', label: 'Draft review', href: '/admin/review/' },
+      { key: 'payments', label: 'Payments', href: '/admin/payments/' },
+      { key: 'reports', label: 'Super Moms reports', href: '/admin/reports/' },
+    ],
+  },
 ];
 
 /** Numbers for the menu: drafts waiting for a decision, and payments still to send. */
@@ -51,6 +70,7 @@ export function AdminShell({ section, title, sub, action, children }: {
   const keep = demo ? '?demo=1' : '';
   const [menuOpen, setMenuOpen] = useState(false);
   const badges = useBadges(state.status === 'ready', demo);
+  const notices = useAdminNotices(state.status === 'ready', demo);
   const waitingTotal = (badges.review ?? 0) + (badges.payments ?? 0);
 
   // Phone menu: Escape closes it, and the page behind does not scroll while it is open.
@@ -71,28 +91,46 @@ export function AdminShell({ section, title, sub, action, children }: {
           {waitingTotal > 0 && <span className={s.menuDot} aria-hidden="true" />}
         </button>
         <span className={s.mtitle}>{title}</span>
-        <span className={s.mbrand} aria-hidden="true">lumio<i /></span>
+        {state.status === 'ready' && <AdminBell notices={notices} keep={keep} />}
       </header>
       {menuOpen && <div className={s.scrim} onClick={() => setMenuOpen(false)} aria-hidden="true" />}
 
       <aside id="admin-menu" className={`${s.side} ${menuOpen ? s.sideOpen : ''}`} aria-label="Admin menu">
         <div className={s.brand}>
-          <span className={s.wordmark}>lumio<i aria-hidden="true" /></span> <span className={s.brandTag}>Super Moms</span>
+          <span className={s.wordmark}>lumio<i aria-hidden="true" /></span> <span className={s.brandTag}>Admin</span>
           <button type="button" className={s.closeBtn} onClick={() => setMenuOpen(false)} aria-label="Close menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        {NAV.map((n) => {
-          const count = n.key === 'review' ? badges.review : n.key === 'payments' ? badges.payments : undefined;
-          return (
-            <Link key={n.key} href={n.href + keep} onClick={() => setMenuOpen(false)} className={`${s.navItem} ${n.key === section ? s.navOn : ''}`}
-              aria-current={n.key === section ? 'page' : undefined}>
-              <span className={s.navLabel}>{n.label}</span>
-              {!!count && <span className={s.navCount} aria-label={`${count} waiting`}>{count}</span>}
-            </Link>
-          );
-        })}
-        <div className={s.sideFoot}><a href="/admindash">Back to Lumio admin</a></div>
+        {NAV.map((g) => (
+          <div key={g.group} className={s.navGroup}>
+            <div className={s.navGroupLabel}>{g.group}</div>
+            {g.items.map((n) => {
+              if (n.old) {
+                return (
+                  <a key={n.key} href={n.href} className={s.navItem} title="Opens the old Lumio admin page">
+                    <span className={s.navLabel}>{n.label}</span>
+                    <span className={s.navOld} aria-label="old page">↗</span>
+                  </a>
+                );
+              }
+              const count = n.key === 'review' ? badges.review : n.key === 'payments' ? badges.payments : undefined;
+              return (
+                <Link key={n.key} href={n.href + keep} onClick={() => setMenuOpen(false)} className={`${s.navItem} ${n.key === section ? s.navOn : ''}`}
+                  aria-current={n.key === section ? 'page' : undefined}>
+                  <span className={s.navLabel}>{n.label}</span>
+                  {!!count && <span className={s.navCount} aria-label={`${count} waiting`}>{count}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+        <div className={s.sideFoot}>
+          <button type="button" className={s.signOut} onClick={async () => {
+            if (!demo) await getSupabase().auth.signOut();
+            window.location.href = LOGIN;
+          }}>Sign out</button>
+        </div>
       </aside>
 
       <main className={s.main}>
@@ -101,7 +139,10 @@ export function AdminShell({ section, title, sub, action, children }: {
             <h1 className={s.title}>{title}</h1>
             {sub && <p className={s.sub}>{sub}</p>}
           </div>
-          {action}
+          <div className={s.headRight}>
+            {action}
+            {state.status === 'ready' && <AdminBell notices={notices} keep={keep} className={s.bellDesk} />}
+          </div>
         </div>
         {state.status === 'loading' && <div style={{ display: 'grid', gap: 12, maxWidth: 720 }}><Skeleton height={60} /><Skeleton height={320} /></div>}
         {state.status === 'error' && <Card className={s.fail}>Couldn&apos;t load: {state.message}</Card>}

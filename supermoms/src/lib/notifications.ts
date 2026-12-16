@@ -13,11 +13,16 @@ export interface Notice {
   created_at: string;
 }
 
-// Notification links are stored as Lumio page names (see lumio-notify.js). Super Moms ones open inside this app.
+// Notification links are stored as Lumio page names (see lumio-notify.js). Super Moms ones,
+// and admin pages that moved into Lumio Admin, open inside this app.
 const IN_APP: Record<string, string> = {
   'sm-brief.html': '/brief/',
   'sm-draft.html': '/draft/',
   'sm-earnings.html': '/earnings/',
+  'admindash.html': '/admin/',
+  'admincont.html': '/admin/members/', // "new mom joined"
+  'admin-sm-review.html': '/admin/review/',
+  'admin-sm-payments.html': '/admin/payments/',
 };
 
 /** Returns { href, inApp }: an /sm page for Super Moms links, otherwise the Lumio page at the site root. */
