@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { useUnreadCount } from '@/lib/notifications';
 import { LOGIN } from '@/lib/useSuperMom';
+import { pickPhoto } from '@/lib/photo';
 import s from './mom.module.css';
 
 /*
@@ -31,8 +32,17 @@ const Bell = ({ unread, className }: { unread: number | null; className: string 
   </Link>
 );
 
-export function MomMenu({ active }: { active?: MomKey }) {
+/** "DENIS NAMUGGA" or "denis" → "Denis": first name, first letter capital. */
+export const firstNameOf = (full: string | null | undefined) => {
+  const f = (full ?? '').trim().split(/\s+/)[0] ?? '';
+  return f ? f.charAt(0).toUpperCase() + f.slice(1).toLowerCase() : '';
+};
+const initialsOf = (name: string | null) => (name ?? '').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+
+export function MomMenu({ active, greeting }: { active?: MomKey; greeting?: string }) {
   const [open, setOpen] = useState(false);
+  const [me, setMe] = useState<{ name: string | null; photo: string | null } | null>(null);
+  const [badPhoto, setBadPhoto] = useState(false);
   const [ready, setReady] = useState(false);
   const [demo, setDemo] = useState(false);
   const unread = useUnreadCount(ready, demo);
@@ -44,6 +54,26 @@ export function MomMenu({ active }: { active?: MomKey }) {
     setDemo(preview && !!(new URLSearchParams(window.location.search).get('demo') || sessionStorage.getItem('sm_demo')));
     setReady(true);
   }, []);
+
+  // Her name and photo for the menu (her own upload first, then her account photo).
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    (async () => {
+      // sample mode (design preview only; never in the live build)
+      if ((process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SM_PREVIEW === '1') && demo) { if (!cancelled) setMe({ name: 'Grace Achieng', photo: null }); return; }
+      if (demo) return;
+      const sb = getSupabase();
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+      const [p, acc] = await Promise.all([
+        sb.from('profiles').select('full_name, avatar_url').eq('id', session.user.id).maybeSingle(),
+        sb.from('social_accounts').select('platform, avatar_url').eq('user_id', session.user.id),
+      ]);
+      if (!cancelled) setMe({ name: p.data?.full_name ?? null, photo: pickPhoto(p.data?.avatar_url, acc.error ? [] : acc.data ?? []) });
+    })();
+    return () => { cancelled = true; };
+  }, [ready, demo]);
 
   // Phone menu: Escape closes it, and the page behind does not scroll while it is open.
   useEffect(() => {
@@ -61,7 +91,7 @@ export function MomMenu({ active }: { active?: MomKey }) {
         <button type="button" className={s.menuBtn} onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="mom-menu">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
-        <span className={s.mspace} />
+        {greeting ? <span className={s.mgreet}>{greeting}</span> : <span className={s.mspace} />}
         <Bell unread={unread} className={s.bell} />
       </header>
       {open && <div className={s.scrim} onClick={() => setOpen(false)} aria-hidden="true" />}
@@ -86,6 +116,15 @@ export function MomMenu({ active }: { active?: MomKey }) {
           ))}
         </nav>
         <div className={s.sideFoot}>
+          {me && (
+            <Link href="/profile/" className={s.me} onClick={() => setOpen(false)} aria-label={`${me.name ?? 'Your'} profile`}>
+              <span className={s.meFace}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {me.photo && !badPhoto ? <img src={me.photo} alt="" onError={() => setBadPhoto(true)} /> : initialsOf(me.name)}
+              </span>
+              <span className={s.meText}><b>{me.name ?? 'Super Mom'}</b><small>Super Mom</small></span>
+            </Link>
+          )}
           <button type="button" className={s.signOut} onClick={async () => {
             if (!demo) await getSupabase().auth.signOut();
             window.location.href = LOGIN;

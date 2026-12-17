@@ -31,7 +31,15 @@ body:has(.frame) :global(.phone) { padding-bottom: 48px; }
 .navOn { background: var(--plum-2); color: #fff; font-weight: 600; }
 .navOn::before { content: ''; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: var(--marigold); }
 
-.sideFoot { margin-top: auto; padding: 8px; }
+.sideFoot { margin-top: auto; padding: 8px; display: grid; gap: 10px; }
+.me { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; color: #fff; text-decoration: none; }
+.me:hover { background: var(--plum-2); }
+.me:focus-visible { outline: 3px solid var(--marigold); outline-offset: 1px; }
+.meFace { width: 38px; height: 38px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--plum-2); box-shadow: 0 0 0 2px var(--marigold); font-size: 13px; font-weight: 700; }
+.meFace img { width: 100%; height: 100%; object-fit: cover; }
+.meText { display: grid; min-width: 0; line-height: 1.25; }
+.meText b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meText small { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
 .signOut { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 12px; background: rgba(255, 255, 255, 0.06); font: inherit; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.85); cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
 .signOut:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.32); color: #fff; }
 .signOut:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
@@ -51,6 +59,7 @@ body:has(.frame) :global(.phone) { padding-bottom: 48px; }
   .menuBtn:active { background: #ece7f4; }
   .menuBtn:focus-visible { outline: 3px solid var(--marigold); }
   .mspace { flex: 1; }
+  .mgreet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; }
   .mbar .bell { color: var(--plum); }
   .mbar .bellCount { border-color: #f5f2fa; }
 

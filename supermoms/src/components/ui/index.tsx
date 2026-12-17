@@ -54,8 +54,8 @@ export function Skeleton({ height, width = '100%', style }: { height: number; wi
 
 // The Super Moms menu (side menu on a computer, drawer on a phone): see components/mom/MomMenu.
 export type NavKey = MomKey;
-export function BottomNav({ active }: { active?: NavKey }) {
-  return <MomMenu active={active} />;
+export function BottomNav({ active, greeting }: { active?: NavKey; greeting?: string }) {
+  return <MomMenu active={active} greeting={greeting} />;
 }
 
 export function StarIcon({ size = 12, color = 'var(--gold-star)' }: { size?: number; color?: string }) {

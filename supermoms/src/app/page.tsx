@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { VideoGrid } from '@/app/admin/members/VideoGrid';
 import { WeekChart, last12Weeks } from '@/components/charts/WeekChart';
-import { BottomNav, Skeleton, initials } from '@/components/ui';
+import { BottomNav, Skeleton } from '@/components/ui';
+import { firstNameOf } from '@/components/mom/MomMenu';
 import type { StatRow } from '@/lib/lumioVideos';
 import { loadMomDashboard, type MomDash } from '@/lib/momDashboard';
 import type { Invitation, InvitationStatus } from '@/lib/types';
@@ -98,7 +99,7 @@ export default function Dashboard() {
   const next = PRIORITY.map((p) => active.find((i) => i.status === p)).find(Boolean);
   const due = data?.payments.filter((p) => p.status === 'due' || p.status === 'review') ?? [];
   const dueSum = due.reduce((a, p) => a + p.amount, 0);
-  const firstName = data?.fullName?.split(' ')[0] ?? '';
+  const hello = `${greeting()}, ${firstNameOf(data?.fullName) || 'Super Mom'}`;
 
   return (
     <main className={s.page}>
@@ -107,16 +108,8 @@ export default function Dashboard() {
 
       {data && (
         <div className={s.grid}>
-          <header className={s.hello}>
-            <span className={s.face}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {data.photoUrl ? <img src={data.photoUrl} alt="" /> : <span>{initials(data.fullName)}</span>}
-            </span>
-            <div>
-              <div className={s.helloSmall}>{greeting()},</div>
-              <h1 className={s.helloName}>{firstName || 'Super Mom'}</h1>
-            </div>
-          </header>
+          {/* computer: one line level with the bell; phone: the greeting is in the top bar */}
+          <h1 className={s.hello}>{hello}</h1>
 
           {/* what's waiting on her */}
           <section className={s.card} aria-labelledby="todo-h">
@@ -188,7 +181,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <BottomNav active="dashboard" />
+      <BottomNav active="dashboard" greeting={data ? hello : undefined} />
     </main>
   );
 }

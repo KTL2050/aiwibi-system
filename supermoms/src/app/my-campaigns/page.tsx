@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Bricolage_Grotesque } from 'next/font/google';
 import { useEffect, useState } from 'react';
-import { BottomNav, initials } from '@/components/ui';
+import { BottomNav } from '@/components/ui';
 import { useSuperMom } from '@/lib/useSuperMom';
 import { shortDate, type Invitation, type InvitationStatus, type Payment } from '@/lib/types';
 import s from './page.module.css';
@@ -25,7 +25,6 @@ const STEP: Record<InvitationStatus, { done: number; fix?: boolean; label: strin
 const PRIORITY: InvitationStatus[] = ['changes_requested', 'approved', 'invited', 'accepted', 'draft_sent'];
 
 const fmt = (n: number) => new Intl.NumberFormat('en-UG').format(Math.round(n));
-const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const daysUntil = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400_000));
 const deadlineText = (iso: string | null) => {
   if (!iso) return '';
@@ -201,7 +200,6 @@ export default function MyCampaigns() {
   const active = data?.invitations.filter((i) => !['declined', 'cancelled', 'bonus_locked'].includes(i.status) && i.campaign) ?? [];
   const next = PRIORITY.map((p) => active.find((i) => i.status === p)).find(Boolean);
   const earning = active.find((i) => i.status === 'posted' && (i.points ?? 0) > 0);
-  const firstName = data?.fullName?.split(' ')[0] ?? '';
 
   return (
     <main className={`${s.screen} ${bricolage.variable}`}>
@@ -213,14 +211,7 @@ export default function MyCampaigns() {
       {data && (
         <>
           <div className={`${s.hello} ${s.rise}`}>
-            <span className={s.face}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {data.photoUrl ? <img src={data.photoUrl} alt="" /> : <span className={s.initials}>{initials(data.fullName)}</span>}
-            </span>
-            <div>
-              <div className={s.helloSmall}>{greeting()},</div>
-              <h1 className={s.helloName}>{firstName || 'Super Mom'}</h1>
-            </div>
+            <h1 className={s.helloName}>My campaigns</h1>
           </div>
 
           {next ? <StoryCard inv={next} /> : (
