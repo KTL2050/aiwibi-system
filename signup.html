@@ -217,11 +217,14 @@
       font-size: 16px; display: none;
     }
     .match-icon.show { display: flex; align-items: center; }
+    /* ── Logo (same as login) ── */
+    .logo-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 18px; }
+    .logo-img { width: 220px; height: auto; margin-bottom: 2px; object-fit: contain; }
   </style>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3"/>
 <link rel="icon" type="image/png" href="favicon.png?v=3"/>
 <link rel="apple-touch-icon" href="favicon.png?v=3"/>
-<link rel="stylesheet" href="lumio-tracker.css?v=20261203b"/>
+<link rel="stylesheet" href="lumio-tracker.css?v=20261217a"/>
 </head>
 <body class="lt-blue auth">
 
@@ -237,6 +240,10 @@
       <button class="back-btn" id="back-to-login" type="button" aria-label="Back">
         <i class="ti ti-chevron-left" aria-hidden="true"></i>
       </button>
+
+      <div class="logo-wrap">
+        <img class="logo-img" src="lumio-logo.png?v=2" alt="Lumio — Your ideas in motion"/>
+      </div>
 
       <div class="heading">Create your account</div>
       <div class="subheading">Join Lumio and automate your content journey</div>

@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { useUnreadCount } from '@/lib/notifications';
 import { LOGIN } from '@/lib/useSuperMom';
 import { pickPhoto } from '@/lib/photo';
+import { HowItWorks, HOW_SEEN_KEY } from './HowItWorks';
 import s from './mom.module.css';
 
 /*
@@ -43,6 +44,7 @@ export function MomMenu({ active, greeting }: { active?: MomKey; greeting?: stri
   const [open, setOpen] = useState(false);
   const [me, setMe] = useState<{ name: string | null; photo: string | null } | null>(null);
   const [badPhoto, setBadPhoto] = useState(false);
+  const [how, setHow] = useState(false);
   const [ready, setReady] = useState(false);
   const [demo, setDemo] = useState(false);
   const unread = useUnreadCount(ready, demo);
@@ -75,13 +77,27 @@ export function MomMenu({ active, greeting }: { active?: MomKey; greeting?: stri
     return () => { cancelled = true; };
   }, [ready, demo]);
 
+  // "How it works" opens by itself on her first visit on this phone (once we know who she is).
+  useEffect(() => {
+    if (!me) return;
+    let seen = true;
+    try { seen = !!localStorage.getItem(HOW_SEEN_KEY); } catch { /* storage blocked: don't nag */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after her profile loads
+    if (!seen) setHow(true);
+  }, [me]);
+  const closeHow = useCallback(() => {
+    setHow(false);
+    try { localStorage.setItem(HOW_SEEN_KEY, '1'); } catch { /* storage blocked */ }
+  }, []);
+
   // Phone menu: Escape closes it, and the page behind does not scroll while it is open.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', onKey);
+    const before = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = before; };
   }, [open]);
 
   return (
@@ -114,6 +130,9 @@ export function MomMenu({ active, greeting }: { active?: MomKey; greeting?: stri
               {n.label}
             </Link>
           ))}
+          <button type="button" className={`${s.navItem} ${s.navBtn}`} onClick={() => { setOpen(false); setHow(true); }}>
+            How it works
+          </button>
         </nav>
         <div className={s.sideFoot}>
           {me && (
@@ -136,6 +155,7 @@ export function MomMenu({ active, greeting }: { active?: MomKey; greeting?: stri
           </button>
         </div>
       </aside>
+      {how && <HowItWorks onClose={closeHow} />}
     </div>
   );
 }

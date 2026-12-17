@@ -233,30 +233,31 @@ body.lt-blue .card{border-radius:12px;}
   .topbar-right > *{flex-shrink:0;}
 }
 
-/* ─── 13. SIGN-IN PAGES IN LUMIO CORAL ─────────────────────────────────────
+/* ─── 13. SIGN-IN PAGES IN LUMIO PURPLE ────────────────────────────────────
    login · signup · reset · onboarding (<body class="lt-blue auth">): buttons,
-   ticks and focus rings use the logo's coral; small link text uses a deeper
-   coral so it stays easy to read. Creator pages keep their own colours. */
+   ticks and focus rings use the new logo's purple (white text on it); small
+   link text uses a deeper purple so it stays easy to read. Error messages keep
+   their own red. Creator pages keep their own colours. */
 body.lt-blue.auth{
-  --brand:#FB3A3E; --brand-deep:#D7262C; --brand-dark:#D7262C;
-  --brand-soft:#FDC4C6; --brand-bg:#FFF0F0;
-  --brand-gradient:linear-gradient(135deg,#FB3A3E 0%,#D7262C 100%);
+  --brand:#7B3FD4; --brand-deep:#5B2BA8; --brand-dark:#5B2BA8;
+  --brand-soft:#D9C6F5; --brand-bg:#F3ECFB;
+  --brand-gradient:linear-gradient(135deg,#7B3FD4 0%,#5B2BA8 100%);
 }
 body.lt-blue.auth :is(.forgot-link,.signup-row a,.login-row a,.terms-text a,.legal-note a,.back-link:hover,
   .back-btn,.skip-btn,.logo-text,.perm-icon){color:var(--brand-deep);}
 body.lt-blue.auth .field input:focus,
-body.lt-blue.auth :is(.form-input,.form-select,.form-textarea):focus{box-shadow:0 0 0 3px rgba(251,58,62,.15);}
+body.lt-blue.auth :is(.form-input,.form-select,.form-textarea):focus{box-shadow:0 0 0 3px rgba(123,63,212,.18);}
 
-/* ─── 14. ADMIN PAGES IN LUMIO CORAL ───────────────────────────────────────
-   Admin pages (<body class="admin">) swap their purple accent for the logo's
-   coral: tabs, toggles, title bars, buttons, badges, focus rings. The light
+/* ─── 14. ADMIN PAGES IN LUMIO PURPLE ──────────────────────────────────────
+   Admin pages (<body class="admin">) use the new logo's purple: tabs,
+   toggles, title bars, buttons, badges, focus rings. The light
    tint (--brand-bg) and dark shade (--brand-dark) keep text on them readable. */
 body.admin{
-  --brand:#FB3A3E; --brand-dark:#D7262C; --brand-light:#FD8A8D; --brand-bg:#FFF0F0;
-  --aiwibi:#FB3A3E; --aiwibi-deep:#D7262C; --aiwibi-soft:#FD8A8D;
+  --brand:#7B3FD4; --brand-dark:#5B2BA8; --brand-light:#B48AEB; --brand-bg:#F3ECFB;
+  --aiwibi:#7B3FD4; --aiwibi-deep:#5B2BA8; --aiwibi-soft:#B48AEB;
 }
 body.admin :is(.form-input,.form-select,.form-textarea,.url-input,.search-input):focus{
-  border-color:var(--brand);box-shadow:0 0 0 3px rgba(251,58,62,.14);
+  border-color:var(--brand);box-shadow:0 0 0 3px rgba(123,63,212,.16);
 }
 body.admin .bottom-nav-item.active{color:var(--brand) !important;}
 /* table column headings on admin pages: black, not the accent colour */

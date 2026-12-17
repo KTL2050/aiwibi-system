@@ -28,6 +28,7 @@ body:has(.frame) :global(.phone) { padding-bottom: 48px; }
 .navItem { position: relative; display: flex; align-items: center; min-height: 42px; padding: 0 12px; border-radius: 12px; color: rgba(255, 255, 255, 0.72); text-decoration: none; font-size: 14.5px; font-weight: 500; }
 .navItem:hover { background: var(--plum-2); color: #fff; }
 .navItem:focus-visible { outline: 3px solid var(--marigold); outline-offset: 1px; }
+.navBtn { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 .navOn { background: var(--plum-2); color: #fff; font-weight: 600; }
 .navOn::before { content: ''; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: var(--marigold); }
 
