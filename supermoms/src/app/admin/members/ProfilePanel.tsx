@@ -40,7 +40,7 @@ async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: b
     // If that function isn't there yet, the saved daily numbers are used alone.
     sb.rpc('admin_live_posts', { p_user: c.id }),
   ]);
-  type Live = { platform: string; post_id: string | null; url: string | null; views: number | null; likes: number | null; comments: number | null; shares: number | null; published_at: string | null; thumb: string | null };
+  type Live = { platform: string; post_id: string | null; url: string | null; views: number | null; likes: number | null; comments: number | null; shares: number | null; published_at: string | null; thumb: string | null; fetched_at: string | null };
   const liveRows = (live.error ? [] : (live.data ?? []) as Live[]).filter((x) => x.post_id);
   // Numbers: the live copy first, then the saved daily numbers for anything it doesn't have.
   const nowMap = new Map(saved.map((x) => [`${x.platform}:${x.post_id}`, x]));
@@ -86,12 +86,14 @@ async function loadProfile(c: PanelCreator, platforms: string[], campaignOnly: b
     // Why a submitted video has no numbers, when we can tell.
     const handleOf = (u: string | null | undefined) => String(u ?? '').match(/tiktok\.com\/@([^/?]+)/i)?.[1]?.toLowerCase() ?? null;
     const hers = new Set(now.filter((r) => r.platform === 'tiktok').map((r) => handleOf(r.url)).filter((h): h is string => !!h));
+    // When Lumio last fetched this account's videos from PostPeer (nightly).
+    const updated = liveRows.filter((r) => r.platform === p && r.fetched_at).map((r) => r.fetched_at as string).sort().pop() ?? null;
     const reasonOf = (x: Sub, key: string | null) => {
       const h = p === 'tiktok' ? handleOf(fullOf.get(x.video_url ?? '') ?? x.video_url) : null;
       if (h && hers.size && !hers.has(h)) return `Other account: @${h}`;
       if (!platforms.includes(p)) return `${p === 'tiktok' ? 'TikTok' : 'Instagram'} not connected`;
       if (!key) return "Link can't be read";
-      if (x.submitted_at && Date.now() - new Date(x.submitted_at).getTime() < 2 * 86400_000) return 'Added recently: numbers come overnight';
+      if (updated && x.submitted_at && new Date(x.submitted_at) > new Date(updated)) return 'Added after last update: numbers come tonight';
       return 'Not found on her account';
     };
     for (const x of submitted) {

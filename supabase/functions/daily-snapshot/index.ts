@@ -203,9 +203,13 @@ Deno.serve(async (req) => {
   // 2) Backfill: earlier daily cache copies (account:<id>:<YYYY-MM-DD>) that
   //    aren't snapshots yet. Never overwrites an existing day.
   let backfilled = 0
+  // Only the last 3 days: reading every saved day ran past the time limit, so
+  // this step never finished. (Older gaps: supabase/fill_missed_days.sql.)
+  const since = new Date(Date.now() - 3 * 864e5).toISOString()
   const { data: cachedDays } = await db.from('analytics_cache')
     .select('cache_key, payload')
     .like('cache_key', 'account:%:____-__-__') // dated copies only (not :latest)
+    .gte('fetched_at', since)
   for (const row of cachedDays || []) {
     const m = String(row.cache_key).match(/^account:(.+):(\d{4}-\d{2}-\d{2})$/)
     if (!m || m[2] === today) continue
