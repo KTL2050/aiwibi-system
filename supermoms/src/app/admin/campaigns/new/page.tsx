@@ -10,9 +10,17 @@ import { titleCase, type AdminProfile } from '@/lib/useAdmin';
 import { isHttpUrl, money } from '@/lib/types';
 import s from './page.module.css';
 
-const CAP = 150000;
 const SITE = 'https://lumio.ug';
 const PHOTOS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${SITE}/image${n}.jpg`);
+/**
+ * Pay per country. Kenya is converted from the Uganda amounts at about 0.030 KES per UGX
+ * (21 Dec 2026), rounded: UGX 40,000 → KES 1,200, UGX 50 a point → KES 1.5.
+ */
+const PAY = {
+  UGX: { cap: 150000, point: 50, step: 1000, short: { fee: 25000, bonus: 125000 }, long: { fee: 40000, bonus: 110000 } },
+  KES: { cap: 4500, point: 1.5, step: 50, short: { fee: 750, bonus: 3800 }, long: { fee: 1200, bonus: 3300 } },
+};
+const currencyOf = (country: string) => (country === 'kenya' ? 'KES' : 'UGX');
 const TIERS = {
   short: { label: '15–30 sec', fee: 25000, bonus: 125000 },
   long: { label: '45–90 sec', fee: 40000, bonus: 110000 },
@@ -33,8 +41,8 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
   const [brand, setBrand] = useState(admin.brands[0] ?? 'aiwibi');
   const [platform, setPlatform] = useState<'instagram' | 'tiktok' | 'both'>('instagram');
   const [tier, setTier] = useState<'short' | 'long'>('short');
-  const [fee, setFee] = useState(TIERS.short.fee);
-  const [bonus, setBonus] = useState(TIERS.short.bonus);
+  const [fee, setFee] = useState(() => PAY[currencyOf(admin.countries[0] ?? 'uganda')].short.fee);
+  const [bonus, setBonus] = useState(() => PAY[currencyOf(admin.countries[0] ?? 'uganda')].short.bonus);
   const [image, setImage] = useState<string>('');
   const [brief, setBrief] = useState('');
   const [dos, setDos] = useState('');
@@ -66,7 +74,8 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
   const [badImage, setBadImage] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
 
-  const currency = country === 'kenya' ? 'KES' : 'UGX';
+  const currency = currencyOf(country);
+  const pay = PAY[currency];
 
   useEffect(() => {
     if (!editId) return;
@@ -135,7 +144,9 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
   // In edit mode these are the NEW invitations only; moms already invited stay as they are.
   const selected = eligible.filter((m) => picked.has(m.user_id) && !invited.has(m.user_id)).map((m) => m.user_id);
 
-  const chooseTier = (t: 'short' | 'long') => { setTier(t); setFee(TIERS[t].fee); setBonus(TIERS[t].bonus); };
+  const chooseTier = (t: 'short' | 'long') => { setTier(t); setFee(pay[t].fee); setBonus(pay[t].bonus); };
+  // A new country means a new currency: fill in that country's amounts.
+  const chooseCountry = (c: string) => { setCountry(c); setFee(PAY[currencyOf(c)][tier].fee); setBonus(PAY[currencyOf(c)][tier].bonus); };
   const toggle = (id: string) => setPicked((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const total = fee + bonus;
@@ -144,7 +155,7 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
     hashtag: !/^#[A-Za-z0-9_]{3,}$/.test(hashtag.trim()) ? 'Start with # and use letters, numbers or _ only (no spaces)' : null,
     // An existing campaign whose deadline has already passed can still be saved if the deadline isn't changed.
     deadline: deadline && deadline < today() && deadline !== current?.deadline ? 'The deadline is in the past' : null,
-    pay: total > CAP ? `Fee + bonus is ${money(total, currency)}, over the ${money(CAP, currency)} cap` : fee < 0 || bonus < 0 ? 'Amounts can’t be negative' : null,
+    pay: total > pay.cap ? `Fee + bonus is ${money(total, currency)}, over the ${money(pay.cap, currency)} cap` : fee < 0 || bonus < 0 ? 'Amounts can’t be negative' : null,
     image: image && !isHttpUrl(image) && !image.startsWith('blob:') ? 'Pick a photo or paste a full https:// link'
       : image && image === badImage ? 'This link isn\u2019t a picture (it may be a shop page). Upload a photo or pick one above.' : null,
   };
@@ -189,6 +200,7 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
           name: name.trim(), product: product.trim() || null, brief: brief.trim() || null,
           dos: lines(dos), donts: lines(donts), image_url: image || null, hashtag: hashtag.trim(),
           platform, tier, fee, max_bonus: bonus, currency, post_deadline: deadline || null,
+          total_cap: pay.cap, point_value: pay.point,
           ...(placeLocked ? {} : { country, brand }),
         }).eq('id', editId);
         if (error) throw error;
@@ -228,6 +240,7 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
           name: name.trim(), product: product.trim() || null, brief: brief.trim() || null,
           dos: lines(dos), donts: lines(donts), image_url: image || null, hashtag: hashtag.trim(),
           platform, tier, fee, max_bonus: bonus, currency, post_deadline: deadline || null,
+          total_cap: pay.cap, point_value: pay.point,
           country, brand, status,
         }).select('id').single();
         if (error) throw error;
@@ -297,7 +310,7 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
             </div>
             <div className={s.field}>
               <label htmlFor="country" className={s.label}>Country</label>
-              <select id="country" className={s.select} value={country} onChange={(e) => setCountry(e.target.value)} disabled={admin.countries.length < 2 || placeLocked}>
+              <select id="country" className={s.select} value={country} onChange={(e) => chooseCountry(e.target.value)} disabled={admin.countries.length < 2 || placeLocked}>
                 {admin.countries.map((c) => <option key={c} value={c}>{titleCase(c)}</option>)}
               </select>
               <p className={s.hint}>Paid in {currency}{placeLocked ? '. Country and brand can\u2019t change once moms are invited.' : ''}</p>
@@ -395,28 +408,28 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
           <div className={s.grid2}>
             <div className={s.field}>
               <label htmlFor="fee" className={s.label}>Fee ({currency})</label>
-              <input id="fee" type="number" min={0} step={1000} className={`${s.input} ${show('pay') ? s.bad : ''}`} value={fee} onChange={(e) => setFee(Math.max(0, Number(e.target.value) || 0))} />
+              <input id="fee" type="number" min={0} step={pay.step} className={`${s.input} ${show('pay') ? s.bad : ''}`} value={fee} onChange={(e) => setFee(Math.max(0, Number(e.target.value) || 0))} />
             </div>
             <div className={s.field}>
               <label htmlFor="bonus" className={s.label}>Max bonus ({currency})</label>
-              <input id="bonus" type="number" min={0} step={1000} className={`${s.input} ${show('pay') ? s.bad : ''}`} value={bonus} onChange={(e) => setBonus(Math.max(0, Number(e.target.value) || 0))} />
+              <input id="bonus" type="number" min={0} step={pay.step} className={`${s.input} ${show('pay') ? s.bad : ''}`} value={bonus} onChange={(e) => setBonus(Math.max(0, Number(e.target.value) || 0))} />
             </div>
           </div>
           <div className={s.cap}>
             <div className={s.capBar} aria-hidden="true">
-              <span className={s.capFee} style={{ width: `${Math.min(100, (fee / CAP) * 100)}%` }} />
-              <span className={s.capBonus} style={{ width: `${Math.max(0, Math.min(100 - (fee / CAP) * 100, (bonus / CAP) * 100))}%` }} />
+              <span className={s.capFee} style={{ width: `${Math.min(100, (fee / pay.cap) * 100)}%` }} />
+              <span className={s.capBonus} style={{ width: `${Math.max(0, Math.min(100 - (fee / pay.cap) * 100, (bonus / pay.cap) * 100))}%` }} />
             </div>
             <div className={s.capText}>
-              <span className={total > CAP ? s.capOver : ''}>Total {money(total, currency)}</span>
-              <span>Cap {money(CAP, currency)}</span>
+              <span className={total > pay.cap ? s.capOver : ''}>Total {money(total, currency)}</span>
+              <span>Cap {money(pay.cap, currency)}</span>
             </div>
             {show('pay') && <p className={s.error}>{show('pay')}</p>}
           </div>
           <div className={s.pointsRow}>
             <span className={s.pointChip}>Like 1 pt</span><span className={s.pointChip}>Comment 3 pts</span>
             <span className={s.pointChip}>Save 4 pts</span><span className={s.pointChip}>Share 5 pts</span>
-            <span className={s.pointChip}>1 pt = {money(50, currency)}</span>
+            <span className={s.pointChip}>1 pt = {money(pay.point, currency)}</span>
           </div>
         </Card>
 

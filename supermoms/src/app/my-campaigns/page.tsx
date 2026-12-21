@@ -74,8 +74,8 @@ function StoryCard({ inv }: { inv: Invitation }) {
   const copyText: Record<string, { eyebrow: string; title: string; body: string; cta: string }> = {
     changes_requested: { eyebrow: 'Step 2 of 5 · Changes asked', title: 'Two small fixes and you’re there', body: 'See what to change, film it again and send version 2.', cta: 'See the fixes' },
     approved: { eyebrow: `Step 4 of 5 · ${deadlineText(c.post_deadline) || 'Ready to post'}`, title: 'Post your approved video', body: 'Put this hashtag in your caption so we can find your post.', cta: 'Post it' },
-    invited: { eyebrow: 'New invitation', title: `Earn UGX ${fmt(c.fee)} + bonus`, body: `${c.tier === 'short' ? '15–30' : '45–90'} second video for ${c.product ?? 'Aiwibi'}. Up to UGX ${fmt(c.max_bonus)} more from likes and shares.`, cta: 'Read the brief' },
-    accepted: { eyebrow: 'Step 2 of 5 · Your draft', title: 'Film it and send your draft', body: 'Upload to Google Drive and paste the link. We check it within a day.', cta: 'Send draft' },
+    invited: { eyebrow: 'New invitation', title: `Earn ${c.currency} ${fmt(c.fee)} + bonus`, body: `${c.tier === 'short' ? '15–30' : '45–90'} second video for ${c.product ?? 'Aiwibi'}. Up to ${c.currency} ${fmt(c.max_bonus)} more from likes and shares.`, cta: 'Read the brief' },
+    accepted: { eyebrow: 'Step 2 of 5 · Your draft', title: 'Film it and send your draft', body: 'Choose your video from your gallery and send it. We check it within a day.', cta: 'Send draft' },
     draft_sent: { eyebrow: 'Step 2 of 5 · In review', title: 'We’re watching your draft', body: 'You’ll get a notification as soon as it’s checked.', cta: 'View draft' },
   };
   const t = copyText[inv.status];
@@ -121,6 +121,7 @@ function Money({ payments }: { payments: Payment[] }) {
   const due = payments.filter((p) => p.status === 'due' || p.status === 'review');
   const dueSum = due.reduce((a, p) => a + p.amount, 0);
   const shown = useCountUp(earned);
+  const currency = payments[0]?.currency ?? 'UGX'; // Money only shows once she has a payment
   const nextDue = due.map((p) => p.due_date).filter(Boolean).sort()[0] ?? null;
 
   return (
@@ -128,14 +129,14 @@ function Money({ payments }: { payments: Payment[] }) {
       <div className={s.money}>
         <div>
           <div className={s.moneyLabel}>Paid to you in {now.toLocaleDateString('en-GB', { month: 'long' })}</div>
-          <div className={s.moneyBig}><small>UGX</small>{fmt(shown)}</div>
+          <div className={s.moneyBig}><small>{currency}</small>{fmt(shown)}</div>
         </div>
         <Link href="/earnings/" className={s.moneyLink}>Earnings →</Link>
       </div>
       {dueSum > 0 && (
         <div className={s.dueLine}>
           <span className={s.dueDot} aria-hidden="true" />
-          <span><b>UGX {fmt(dueSum)}</b> on its way to your MoMo{nextDue ? ` by ${shortDate(nextDue)}` : ''}</span>
+          <span><b>{currency} {fmt(dueSum)}</b> on its way to your MoMo{nextDue ? ` by ${shortDate(nextDue)}` : ''}</span>
         </div>
       )}
     </section>
@@ -145,7 +146,8 @@ function Money({ payments }: { payments: Payment[] }) {
 function BonusMeter({ inv }: { inv: Invitation }) {
   const c = inv.campaign!;
   const pts = inv.points ?? 0;
-  const amount = Math.min(c.max_bonus, pts * c.point_value);
+  // Kenya points are worth KES 1.5, so round down to whole shillings.
+  const amount = Math.min(c.max_bonus, Math.floor(pts * Number(c.point_value)));
   const shown = useCountUp(amount, 1200);
   const pct = c.max_bonus ? Math.max(3, (amount / c.max_bonus) * 100) : 0;
   const left = inv.bonus_locks_at ? daysUntil(inv.bonus_locks_at) : null;
@@ -157,7 +159,7 @@ function BonusMeter({ inv }: { inv: Invitation }) {
         {left != null && <span className={s.bonusLocks}>{left === 0 ? 'Locks today' : `Locks in ${left} day${left === 1 ? '' : 's'}`}</span>}
       </div>
       <div className={s.bonusName}>{c.name}</div>
-      <div className={s.bonusAmount}>UGX {fmt(shown)}<span>from {fmt(pts)} points</span></div>
+      <div className={s.bonusAmount}>{c.currency} {fmt(shown)}<span>from {fmt(pts)} points</span></div>
       <div className={s.meter} role="progressbar" aria-valuemin={0} aria-valuemax={c.max_bonus} aria-valuenow={amount}><span style={{ width: `${pct}%` }} /></div>
       <div className={s.bonusFoot}><span>Every like, comment, save and share counts</span><span>max {fmt(c.max_bonus)}</span></div>
     </section>

@@ -14,7 +14,7 @@ export const HOW_SEEN_KEY = 'sm_how_seen';
 const CARDS: { title: string; text: string; alt: string }[] = [
   { title: "You're invited", text: 'When a brand picks you, a paid campaign appears on your Dashboard and your phone buzzes.', alt: 'Example: a new paid campaign in her notifications' },
   { title: 'Read the brief and accept', text: 'See what to film, your fee and your bonus. Tap Accept brief.', alt: 'Example: the campaign brief with Accept brief' },
-  { title: 'Send your draft', text: "Upload your video to Google Drive and paste the link. Don't post it yet.", alt: 'Example: the Send your draft form' },
+  { title: 'Send your draft', text: "Choose your video from your gallery and send it to us. Don't post it yet.", alt: 'Example: the Send your draft form' },
   { title: 'Fix it if we ask', text: "Got changes? Fix them and send version 2. Once it's approved, you're ready to post.", alt: 'Example: changes asked on a draft' },
   { title: 'Post with the hashtag', text: 'Post on Instagram with the campaign hashtag, then paste the link to your post.', alt: 'Example: Post it now, with the hashtag to copy' },
   { title: 'Get paid, then earn a bonus', text: 'Your fee reaches your mobile money within 3 days. Likes, comments, saves and shares over 14 days earn your bonus.', alt: "Example: You've been paid" },

@@ -123,7 +123,7 @@ export default function Dashboard() {
             )}
             {dueSum > 0 && (
               <Link href="/earnings/" className={`${s.todo} ${s.todo_plain}`}>
-                <span><b>UGX {full(dueSum)} on its way to you</b><em>{due.length} payment{due.length === 1 ? '' : 's'} being sent to your mobile money</em></span>
+                <span><b>{due[0]?.currency ?? 'UGX'} {full(dueSum)} on its way to you</b><em>{due.length} payment{due.length === 1 ? '' : 's'} being sent to your mobile money</em></span>
                 <span className={s.todoGo}>Earnings →</span>
               </Link>
             )}
