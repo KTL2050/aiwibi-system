@@ -33,14 +33,15 @@ const SAID_YES: InvitationStatus[] = ['accepted', 'draft_sent', 'changes_request
 async function loadRaw(): Promise<Raw> {
   const sb = getSupabase();
   const [members, campaigns, invites, drafts, payments] = await Promise.all([
-    sb.from('sm_members').select('user_id', { count: 'exact', head: true }).eq('level', 'super_mom'),
+    sb.from('sm_members').select('user_id', { count: 'exact', head: true }).eq('level', 'super_mom').eq('is_test', false),
     sb.from('sm_campaigns').select('id, name, country, currency, post_deadline'),
-    sb.from('sm_invitations').select('id, campaign_id, user_id, status, invited_at, responded_at, posted_at, post_id, post_url, creator:profiles!sm_invitations_user_id_fkey(full_name)'),
+    sb.from('sm_invitations').select('id, campaign_id, user_id, status, invited_at, responded_at, posted_at, post_id, post_url, creator:profiles!sm_invitations_user_id_fkey(full_name)').eq('is_test', false),
     sb.from('sm_drafts').select('invitation_id, version, decision, submitted_at, reviewed_at'),
-    sb.from('sm_payments').select('invitation_id, user_id, kind, amount, currency, status, paid_at').neq('status', 'cancelled'),
+    sb.from('sm_payments').select('invitation_id, user_id, kind, amount, currency, status, paid_at').neq('status', 'cancelled').eq('is_test', false),
   ]);
   for (const r of [members, campaigns, invites, drafts, payments]) if (r.error) throw r.error;
-  const inv = (invites.data ?? []) as unknown as RInvite[];
+  const inv = (invites.data ?? []) as unknown as RInvite[]; // real moms only (test account left out)
+  const realInvites = new Set(inv.map((i) => i.id));
 
   // Latest daily numbers for each posted video, matched by post id or by link.
   const posted = inv.filter((i) => i.posted_at);
@@ -66,7 +67,7 @@ async function loadRaw(): Promise<Raw> {
     if (st) stats[i.id] = st;
   }
   // Sample data keys stats by post_id; real data by invitation id. Normalise to invitation id.
-  return { members: members.count ?? 0, campaigns: (campaigns.data ?? []) as RCampaign[], invites: inv, drafts: (drafts.data ?? []) as RDraft[], payments: (payments.data ?? []) as RPayment[], stats };
+  return { members: members.count ?? 0, campaigns: (campaigns.data ?? []) as RCampaign[], invites: inv, drafts: ((drafts.data ?? []) as RDraft[]).filter((d) => realInvites.has(d.invitation_id)), payments: (payments.data ?? []) as RPayment[], stats };
 }
 
 /* ---------- the report, worked out for a date range ---------- */

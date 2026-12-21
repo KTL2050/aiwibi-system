@@ -37,7 +37,7 @@ export async function loadCreators(): Promise<DashRaw> {
     statsP,
     sb.from('sm_campaigns').select('id', { count: 'exact', head: true }).eq('status', 'live'),
     sb.from('sm_drafts').select('id', { count: 'exact', head: true }).is('decision', null),
-    sb.from('sm_payments').select('id', { count: 'exact', head: true }).in('status', ['due', 'review']),
+    sb.from('sm_payments').select('id', { count: 'exact', head: true }).in('status', ['due', 'review']).eq('is_test', false),
   ]);
   if (p.error) throw p.error;
   if (m.error) throw m.error;

@@ -8,7 +8,7 @@ const inv = (id: string, name: string, status: InvitationStatus) => ({ id, statu
 const base = { hashtag: '#AiwibiSuperMom', currency: 'UGX' as const, country: 'uganda' };
 export const DEMO_ROWS = [
   { ...base, id: 'c3', name: 'Papaya fresh', product: 'Aiwibi papaya wipes', image_url: '/sm/demo/c-papaya.jpg', hashtag: '#AiwibiPapaya', tier: 'long', fee: 40000, max_bonus: 110000, post_deadline: ahead(9), status: 'live', created_at: ago(1),
-    invitations: [inv('a1', 'Grace Namugga', 'invited'), inv('a2', 'Faith Nalwoga', 'draft_sent'), inv('a3', 'Esther Nakato', 'accepted'), inv('a4', 'Brenda Atim', 'invited'), inv('a5', 'Shamim Nakawooya', 'declined')] },
+    invitations: [inv('a1', 'Grace Namugga', 'invited'), inv('a2', 'Faith Nalwoga', 'draft_sent'), inv('a3', 'Esther Nakato', 'accepted'), inv('a4', 'Brenda Atim', 'invited'), inv('a5', 'Shamim Nakawooya', 'declined'), { ...inv('t1', 'Test Account', 'accepted'), is_test: true }] },
   { ...base, id: 'c1', name: 'Wipe-time routine', product: 'Aiwibi water wipes', image_url: '/sm/demo/c-wipetime.jpg', tier: 'short', fee: 25000, max_bonus: 125000, post_deadline: ahead(2), status: 'live', created_at: ago(8),
     invitations: [inv('b1', 'Grace Namugga', 'approved'), inv('b2', 'Brenda Atim', 'draft_sent'), inv('b3', 'Doreen Namutebi', 'posted'), inv('b4', 'Patience Akello', 'posted'), inv('b5', 'Esther Nakato', 'changes_requested'), inv('b6', 'Faith Nalwoga', 'posted')] },
   { ...base, id: 'c2', name: 'Sun-safe day out', product: 'Aiwibi baby sunscreen', image_url: '/sm/demo/c-sunsafe.jpg', tier: 'short', fee: 25000, max_bonus: 125000, post_deadline: ahead(-1), status: 'live', created_at: ago(14),

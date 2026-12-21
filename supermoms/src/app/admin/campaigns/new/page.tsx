@@ -124,7 +124,8 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
       const { data, error } = await getSupabase()
         .from('sm_members')
         .select('user_id, profile:profiles!sm_members_user_id_fkey(full_name, country, brand)')
-        .eq('level', 'super_mom');
+        .eq('level', 'super_mom')
+        .eq('is_test', false); // the test account is invited to every campaign automatically
       if (cancelled) return;
       if (error) { setMomsError(error.message); return; }
       type Row = { user_id: string; profile: { full_name: string | null; country: string | null; brand: string | null } | null };

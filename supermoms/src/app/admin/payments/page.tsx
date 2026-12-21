@@ -135,6 +135,7 @@ function Payments({ admin }: { admin: AdminProfile }) {
         invitation:sm_invitations(post_url, campaign:sm_campaigns(name)),
         creator:profiles!sm_payments_user_id_fkey(full_name)`)
       .neq('status', 'cancelled')
+      .eq('is_test', false) // the test account is never paid out
       .order('due_date', { ascending: true, nullsFirst: false });
     if (e) { setError(e.message); return; }
     const list = (data ?? []) as unknown as Row[];

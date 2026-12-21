@@ -21,7 +21,7 @@ export const DEMO_PENDING = [
   { id: 'pd6', version: 1, link: 'https://www.tiktok.com/@demo/video/1', note: null, submitted_at: hoursAgo(14),
     invitation: { id: 'pi6', campaign: { ...DEMO_CAMPAIGN, name: 'Sun-safe day out', product: 'Aiwibi baby sunscreen' }, creator: { full_name: 'Purity Njeri', country: 'kenya' } } },
   { id: 'pd7', version: 1, link: 'https://drive.google.com/file/d/demo-e/view', note: 'First time filming with my twins!', submitted_at: hoursAgo(1),
-    invitation: { id: 'pi7', campaign: { ...DEMO_CAMPAIGN, name: 'Bath-time calm' }, creator: { full_name: 'Doreen Namutebi', country: 'uganda' } } },
+    invitation: { id: 'pi7', is_test: true, campaign: { ...DEMO_CAMPAIGN, name: 'Bath-time calm' }, creator: { full_name: 'Doreen Namutebi', country: 'uganda' } } },
 ];
 export const DEMO_HISTORY = {
   pi1: [{ id: 'old1', invitation_id: 'pi1', version: 1, link: '#', note: null, submitted_at: hoursAgo(50), decision: 'changes',

@@ -10,7 +10,7 @@ import { money, shortDate, type InvitationStatus } from '@/lib/types';
 import s from './page.module.css';
 
 type CampaignStatus = 'draft' | 'live' | 'ended';
-interface Invite { id: string; status: InvitationStatus; user_id: string; creator: { full_name: string | null } | null }
+interface Invite { id: string; status: InvitationStatus; user_id: string; is_test?: boolean; creator: { full_name: string | null } | null }
 interface Row {
   id: string;
   name: string;
@@ -59,13 +59,16 @@ function CampaignRow({ row, demo, onChange }: { row: Row; demo?: boolean; onChan
   const [confirm, setConfirm] = useState<'live' | 'end' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const counted = row.invitations.filter((i) => i.status !== 'cancelled');
+  // Everyone on the campaign (test account included) is listed under "See moms";
+  // the counts only use real moms, so tests never look like real progress.
+  const listed = row.invitations.filter((i) => i.status !== 'cancelled');
+  const counted = listed.filter((i) => !i.is_test);
   const declined = counted.filter((i) => i.status === 'declined').length;
-  const waiting = counted.filter((i) => i.status === 'draft_sent').length;
+  const waiting = listed.filter((i) => i.status === 'draft_sent').length;
   const late = row.status === 'live' && row.post_deadline && row.post_deadline < new Date().toISOString().slice(0, 10)
     && counted.some((i) => !['posted', 'bonus_locked', 'declined'].includes(i.status));
   // Ending: moms who never answered are cancelled; moms who said yes can still finish and get paid.
-  const unanswered = counted.filter((i) => i.status === 'invited');
+  const unanswered = listed.filter((i) => i.status === 'invited');
   const stillWorking = counted.filter((i) => ['accepted', 'draft_sent', 'changes_requested', 'approved'].includes(i.status)).length;
 
   const goLive = async () => {
@@ -145,7 +148,7 @@ function CampaignRow({ row, demo, onChange }: { row: Row; demo?: boolean; onChan
 
         <div className={s.actions}>
           {row.status === 'draft' && !confirm && (
-            <Button onClick={() => setConfirm('live')} disabled={counted.length === 0} title={counted.length === 0 ? 'Invite at least one Super Mom first' : undefined}>Go live</Button>
+            <Button onClick={() => setConfirm('live')} disabled={listed.length === 0} title={listed.length === 0 ? 'Invite at least one Super Mom first' : undefined}>Go live</Button>
           )}
           {row.status === 'live' && !confirm && (
             <Button variant="secondary" onClick={() => setConfirm('end')}>End campaign</Button>
@@ -154,7 +157,7 @@ function CampaignRow({ row, demo, onChange }: { row: Row; demo?: boolean; onChan
             <Link href={`/admin/campaigns/new/?id=${row.id}${demo ? '&demo=1' : ''}`} className={s.editLink}>Edit campaign</Link>
           )}
           <button type="button" className={s.toggle} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-            {open ? 'Hide moms' : `See moms (${counted.length})`}
+            {open ? 'Hide moms' : `See moms (${listed.length})`}
           </button>
         </div>
       </div>
@@ -186,10 +189,10 @@ function CampaignRow({ row, demo, onChange }: { row: Row; demo?: boolean; onChan
 
       {open && (
         <div className={s.moms}>
-          {counted.length === 0 ? <p className={s.empty}>No Super Moms invited to this campaign yet.</p> : counted.map((i) => (
+          {listed.length === 0 ? <p className={s.empty}>No Super Moms invited to this campaign yet.</p> : listed.map((i) => (
             <div key={i.id} className={s.mom}>
               <Avatar name={i.creator?.full_name} size={30} />
-              <span className={s.momName}>{i.creator?.full_name ?? 'No name'}</span>
+              <span className={s.momName}>{i.creator?.full_name ?? 'No name'}{i.is_test && <span className={s.testTag}>Test</span>}</span>
               <Pill tone={MOM_STATUS[i.status].tone}>{MOM_STATUS[i.status].label}</Pill>
             </div>
           ))}
@@ -211,7 +214,7 @@ function Campaigns({ admin }: { admin: AdminProfile }) {
     const { data, error: e } = await getSupabase()
       .from('sm_campaigns')
       .select(`id, name, product, image_url, hashtag, tier, fee, max_bonus, currency, post_deadline, country, status, created_at,
-        invitations:sm_invitations(id, status, user_id, creator:profiles!sm_invitations_user_id_fkey(full_name))`)
+        invitations:sm_invitations(id, status, user_id, is_test, creator:profiles!sm_invitations_user_id_fkey(full_name))`)
       .order('created_at', { ascending: false });
     if (e) { setError(e.message); return; }
     setRows((data ?? []) as unknown as Row[]);
@@ -241,9 +244,10 @@ function Campaigns({ admin }: { admin: AdminProfile }) {
   const q = search.trim().toLowerCase();
   const shown = rows.filter((r) => r.status === tab && (!q || `${r.name} ${r.product ?? ''} ${r.hashtag}`.toLowerCase().includes(q)));
   const live = rows.filter((r) => r.status === 'live');
-  const active = live.flatMap((r) => r.invitations).filter((i) => !['declined', 'cancelled', 'bonus_locked'].includes(i.status));
-  const toReview = rows.flatMap((r) => r.invitations).filter((i) => i.status === 'draft_sent').length; // ended campaigns can still have drafts to review
-  const posted = rows.flatMap((r) => r.invitations).filter((i) => i.status === 'posted' || i.status === 'bonus_locked').length;
+  const real = (r: Row) => r.invitations.filter((i) => !i.is_test); // the test account isn't counted
+  const active = live.flatMap(real).filter((i) => !['declined', 'cancelled', 'bonus_locked'].includes(i.status));
+  const toReview = rows.flatMap((r) => r.invitations).filter((i) => i.status === 'draft_sent').length; // ended campaigns can still have drafts to review; test drafts too, so they can be reviewed
+  const posted = rows.flatMap(real).filter((i) => i.status === 'posted' || i.status === 'bonus_locked').length;
 
   return (
     <div className={s.wrap}>

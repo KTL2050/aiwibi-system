@@ -46,7 +46,7 @@ function useBadges(ready: boolean, demo: boolean) {
       const sb = getSupabase();
       const [r, p, w] = await Promise.all([
         sb.from('sm_drafts').select('id', { count: 'exact', head: true }).is('decision', null),
-        sb.from('sm_payments').select('id', { count: 'exact', head: true }).in('status', ['due', 'review']),
+        sb.from('sm_payments').select('id', { count: 'exact', head: true }).in('status', ['due', 'review']).eq('is_test', false),
         sb.from('reward_redemptions').select('id', { count: 'exact', head: true }).not('status', 'in', '("Delivered","Cancelled")'),
       ]);
       if (!cancelled) setCounts({ review: r.count ?? undefined, payments: p.count ?? undefined, rewards: w.count ?? undefined });

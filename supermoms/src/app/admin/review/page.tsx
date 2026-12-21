@@ -19,6 +19,7 @@ interface Pending {
   submitted_at: string;
   invitation: {
     id: string;
+    is_test?: boolean;
     campaign: { name: string; product: string | null; hashtag: string; brief: string | null; dos: string[]; donts: string[]; tier: 'short' | 'long'; post_deadline: string | null } | null;
     creator: { full_name: string | null; country: string | null } | null;
   };
@@ -149,7 +150,7 @@ function Detail({ draft, demo, onDone }: { draft: Pending; demo?: boolean; onDon
         <div className={s.who}>
           <Avatar name={who?.full_name} size={44} gold />
           <div>
-            <div className={s.whoName}>{who?.full_name ?? 'Creator'}</div>
+            <div className={s.whoName}>{who?.full_name ?? 'Creator'}{draft.invitation.is_test && <span className={s.testTag}>Test</span>}</div>
             <div className={s.whoMeta}>{c?.name} · {who?.country ? titleCase(who.country) : ''} · sent {shortDate(draft.submitted_at)}</div>
           </div>
           <div className={s.whoRight}><Pill tone={draft.version > 1 ? 'amber' : 'brand'}>Version {draft.version}</Pill></div>
@@ -224,7 +225,7 @@ function ReviewQueue({ admin }: { admin: AdminProfile }) {
     const { data, error: e } = await getSupabase()
       .from('sm_drafts')
       .select(`id, version, link, video_path, note, submitted_at,
-        invitation:sm_invitations!inner(id,
+        invitation:sm_invitations!inner(id, is_test,
           campaign:sm_campaigns(name, product, hashtag, brief, dos, donts, tier, post_deadline),
           creator:profiles!sm_invitations_user_id_fkey(full_name, country))`)
       .is('decision', null)
@@ -267,7 +268,7 @@ function ReviewQueue({ admin }: { admin: AdminProfile }) {
                 <Avatar name={p.invitation.creator?.full_name} size={36} />
                 <span className={s.itemBody}>
                   <span className={s.itemTop}>
-                    <span className={s.itemName}>{p.invitation.creator?.full_name ?? 'Creator'}</span>
+                    <span className={s.itemName}>{p.invitation.creator?.full_name ?? 'Creator'}{p.invitation.is_test && <span className={s.testTag}>Test</span>}</span>
                     <span className={`${s.itemWait} ${w.long ? s.itemWaitLong : ''}`}>{w.text}</span>
                   </span>
                   <span className={s.itemMeta} style={{ display: 'block' }}>{p.invitation.campaign?.name} · v{p.version}</span>
