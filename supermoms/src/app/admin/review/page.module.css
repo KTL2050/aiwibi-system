@@ -124,3 +124,10 @@
   .backBtn { display: inline-flex; align-items: center; justify-self: start; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--brand); cursor: pointer; }
   .item { min-height: 64px; }
 }
+
+/* Her uploaded draft video (private, deleted after approval) */
+.uploadedVideo { display: block; width: 100%; max-height: 70vh; margin-top: 14px; border-radius: 16px; background: var(--plum); }
+.uploaded {
+  margin-top: 14px; min-height: 220px; border-radius: 16px; background: var(--plum); color: rgba(255, 255, 255, 0.75);
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; font-size: 14px;
+}

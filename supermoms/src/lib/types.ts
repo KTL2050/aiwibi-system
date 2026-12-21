@@ -62,7 +62,11 @@ export interface Draft {
   id: string;
   invitation_id: string;
   version: number;
-  link: string;
+  /** A pasted link (Google Drive etc.), or null when she uploaded a video. */
+  link: string | null;
+  /** Her uploaded video in the private sm-drafts folder; null once it has been deleted after review. */
+  video_path?: string | null;
+  video_removed_at?: string | null;
   note: string | null;
   submitted_at: string;
   decision: 'approved' | 'changes' | null;

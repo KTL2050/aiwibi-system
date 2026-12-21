@@ -6,12 +6,15 @@ import { Avatar, Button, Card, Pill, Skeleton } from '@/components/ui';
 import { getSupabase } from '@/lib/supabase';
 import { titleCase, type AdminProfile } from '@/lib/useAdmin';
 import { shortDate, type Draft } from '@/lib/types';
+import { draftVideoUrl, removeDraftVideos } from '@/lib/draftVideo';
 import s from './page.module.css';
 
 interface Pending {
   id: string;
   version: number;
-  link: string;
+  link: string | null;
+  /** Her uploaded video (private); null when she sent a link. */
+  video_path?: string | null;
   note: string | null;
   submitted_at: string;
   invitation: {
@@ -53,6 +56,8 @@ function Decision({ draft, demo, onDone }: { draft: Pending; demo?: boolean; onD
           p_items: mode === 'changes' ? cleanItems : [],
         });
         if (rpcError) throw rpcError;
+        // Approved: the video isn't kept any longer. (If this fails, the nightly clean-up deletes it.)
+        if (mode === 'approve') await removeDraftVideos([draft]);
       }
       onDone(mode === 'approve');
     } catch (e) {
@@ -97,7 +102,7 @@ function Decision({ draft, demo, onDone }: { draft: Pending; demo?: boolean; onD
             placeholder={mode === 'approve' ? 'Lovely and natural. Go ahead and post.' : 'Nice energy! Two small fixes and it is ready.'} />
           <p className={s.hint}>
             {mode === 'approve'
-              ? `She gets a notification to post with ${draft.invitation.campaign?.hashtag ?? 'the hashtag'}.`
+              ? `She gets a notification to post with ${draft.invitation.campaign?.hashtag ?? 'the hashtag'}.${draft.video_path ? ' Her uploaded video is then deleted from Lumio.' : ''}`
               : 'She gets a notification with your list and sends a new version.'}
           </p>
           {error && <p role="alert" className={s.error}>{error}</p>}
@@ -114,7 +119,16 @@ function Detail({ draft, demo, onDone }: { draft: Pending; demo?: boolean; onDon
   const [history, setHistory] = useState<Draft[] | null>(null);
   const c = draft.invitation.campaign;
   const who = draft.invitation.creator;
-  const preview = drivePreview(draft.link);
+  const preview = draft.link ? drivePreview(draft.link) : null;
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState(false);
+
+  useEffect(() => {
+    if (!draft.video_path || demo) return;
+    let cancelled = false;
+    draftVideoUrl(draft.video_path).then((url) => { if (!cancelled) { if (url) setVideoUrl(url); else setVideoError(true); } });
+    return () => { cancelled = true; };
+  }, [draft.video_path, demo]);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,13 +155,25 @@ function Detail({ draft, demo, onDone }: { draft: Pending; demo?: boolean; onDon
           <div className={s.whoRight}><Pill tone={draft.version > 1 ? 'amber' : 'brand'}>Version {draft.version}</Pill></div>
         </div>
 
+        {draft.video_path ? (
+          demo ? (
+            <div className={s.uploaded}><span>Her uploaded video plays here (sample)</span></div>
+          ) : videoUrl ? (
+            <video className={s.uploadedVideo} src={videoUrl} controls playsInline preload="metadata" aria-label={`Draft by ${who?.full_name ?? 'creator'}`} />
+          ) : (
+            <div className={s.uploaded}><span>{videoError ? 'Couldn\u2019t load her video. Refresh the page to try again.' : 'Loading her video…'}</span></div>
+          )
+        ) : null}
+        {draft.video_path && <p className={s.hint}>Uploaded from her phone. It&apos;s deleted from Lumio when you approve.</p>}
         {preview && !demo ? (
           <div className={s.video}><iframe src={preview} title={`Draft by ${who?.full_name ?? 'creator'}`} allow="autoplay" /></div>
         ) : null}
-        <div className={s.videoLink}>
-          <span>{draft.link}</span>
-          <a className={s.open} href={draft.link} target="_blank" rel="noopener noreferrer">Open video ↗</a>
-        </div>
+        {draft.link && (
+          <div className={s.videoLink}>
+            <span>{draft.link}</span>
+            <a className={s.open} href={draft.link} target="_blank" rel="noopener noreferrer">Open video ↗</a>
+          </div>
+        )}
         {draft.note && <p className={s.note}><span className={s.noteLabel}>Her note</span>{draft.note}</p>}
       </Card>
 
@@ -197,7 +223,7 @@ function ReviewQueue({ admin }: { admin: AdminProfile }) {
     if ((process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SM_PREVIEW === '1') && admin.demo) { setPending([...((await import('@/demo/review')).DEMO_PENDING as unknown as Pending[])].sort((a, b) => a.submitted_at.localeCompare(b.submitted_at))); return; }
     const { data, error: e } = await getSupabase()
       .from('sm_drafts')
-      .select(`id, version, link, note, submitted_at,
+      .select(`id, version, link, video_path, note, submitted_at,
         invitation:sm_invitations!inner(id,
           campaign:sm_campaigns(name, product, hashtag, brief, dos, donts, tier, post_deadline),
           creator:profiles!sm_invitations_user_id_fkey(full_name, country))`)

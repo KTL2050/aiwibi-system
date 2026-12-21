@@ -8,7 +8,7 @@ export const DEMO_CAMPAIGN = {
 };
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 export const DEMO_PENDING = [
-  { id: 'pd1', version: 2, link: 'https://drive.google.com/file/d/demo-a/view', note: 'Pack is now at the start, and I said the hashtag.', submitted_at: hoursAgo(3),
+  { id: 'pd1', version: 2, link: null, video_path: 'demo/pi1/bath-time.mp4', note: 'Pack is now at the start, and I said the hashtag.', submitted_at: hoursAgo(3),
     invitation: { id: 'pi1', campaign: { ...DEMO_CAMPAIGN, name: 'Bath-time calm' }, creator: { full_name: 'Esther Nakato', country: 'uganda' } } },
   { id: 'pd2', version: 1, link: 'https://drive.google.com/file/d/demo-b/view', note: null, submitted_at: hoursAgo(30),
     invitation: { id: 'pi2', campaign: DEMO_CAMPAIGN, creator: { full_name: 'Brenda Atim', country: 'uganda' } } },

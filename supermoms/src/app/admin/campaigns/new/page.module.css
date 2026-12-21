@@ -116,3 +116,6 @@
   .segment { flex-wrap: wrap; }
   .segBtn { flex: 1; white-space: nowrap; }
 }
+
+/* Upload your own campaign photo */
+.uploadRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }

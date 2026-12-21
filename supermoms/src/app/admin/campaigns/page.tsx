@@ -150,6 +150,9 @@ function CampaignRow({ row, demo, onChange }: { row: Row; demo?: boolean; onChan
           {row.status === 'live' && !confirm && (
             <Button variant="secondary" onClick={() => setConfirm('end')}>End campaign</Button>
           )}
+          {!confirm && (
+            <Link href={`/admin/campaigns/new/?id=${row.id}${demo ? '&demo=1' : ''}`} className={s.editLink}>Edit campaign</Link>
+          )}
           <button type="button" className={s.toggle} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
             {open ? 'Hide moms' : `See moms (${counted.length})`}
           </button>

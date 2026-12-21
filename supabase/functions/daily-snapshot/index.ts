@@ -123,6 +123,57 @@ function rowsFrom(payload: any, account: any, day: string) {
   return rows
 }
 
+// Super Moms draft videos are kept only until review (supabase/sm_draft_videos.sql).
+// The pages delete them right away; this nightly sweep catches anything missed:
+// approved drafts, older versions, cancelled invitations, and uploads that never
+// became a draft (older than a day). Never throws, so it can't stop the snapshot.
+async function sweepDraftVideos(db: any) {
+  try {
+    const { data: rows, error } = await db.from('sm_drafts')
+      .select('id, invitation_id, version, video_path, decision, invitation:sm_invitations(status)')
+      .not('video_path', 'is', null)
+    if (error) { console.log('[snapshot] draft sweep read failed:', error.message); return 0 }
+    const invIds = [...new Set((rows || []).map((r: any) => r.invitation_id))]
+    const latest = new Map<string, number>()
+    if (invIds.length) {
+      const { data: all } = await db.from('sm_drafts').select('invitation_id, version').in('invitation_id', invIds)
+      for (const d of all || []) latest.set(d.invitation_id, Math.max(latest.get(d.invitation_id) || 0, d.version))
+    }
+    const done = (rows || []).filter((r: any) =>
+      r.decision === 'approved' || r.version < (latest.get(r.invitation_id) || 0) || r.invitation?.status === 'cancelled')
+    const kept = new Set((rows || []).map((r: any) => r.video_path))
+
+    // Files in the folder that no draft points to (the upload finished but sending failed)
+    const orphans: string[] = []
+    const dayAgo = Date.now() - 864e5
+    const bucket = db.storage.from('sm-drafts')
+    const { data: users } = await bucket.list('', { limit: 1000 })
+    for (const u of users || []) {
+      const { data: invs } = await bucket.list(u.name, { limit: 1000 })
+      for (const inv of invs || []) {
+        const { data: files } = await bucket.list(`${u.name}/${inv.name}`, { limit: 1000 })
+        for (const f of files || []) {
+          const path = `${u.name}/${inv.name}/${f.name}`
+          if (!kept.has(path) && f.created_at && new Date(f.created_at).getTime() < dayAgo) orphans.push(path)
+        }
+      }
+    }
+
+    const paths = [...done.map((r: any) => r.video_path), ...orphans]
+    if (!paths.length) return 0
+    const { error: rmError } = await bucket.remove(paths)
+    if (rmError) { console.log('[snapshot] draft sweep delete failed:', rmError.message); return 0 }
+    if (done.length) {
+      await db.from('sm_drafts').update({ video_path: null, video_removed_at: new Date().toISOString() })
+        .in('id', done.map((r: any) => r.id))
+    }
+    return paths.length
+  } catch (e) {
+    console.log('[snapshot] draft sweep failed:', (e as Error).message)
+    return 0
+  }
+}
+
 Deno.serve(async (req) => {
   const expected = Deno.env.get('SNAPSHOT_CRON_SECRET')
   if (!expected || req.headers.get('x-cron-secret') !== expected) {
@@ -136,6 +187,8 @@ Deno.serve(async (req) => {
   })
   const POSTPEER_KEY = Deno.env.get('POSTPEER_API_KEY')!
   const today = new Date().toISOString().split('T')[0]
+  // First, because it is quick: delete reviewed Super Moms draft videos.
+  const draftVideosDeleted = await sweepDraftVideos(db)
 
   const { data: accounts, error: accountsError } = await db
     .from('social_accounts').select('user_id, platform, postpeer_account_id')
@@ -224,7 +277,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const summary = { day: today, accounts: list.length, healthChecked: seen.size, hashtagVideosAdded: hashtagAdded, failedAccounts: failed, todayRows, backfilledRows: backfilled, ms: Date.now() - t0 }
+  const summary = { day: today, accounts: list.length, healthChecked: seen.size, hashtagVideosAdded: hashtagAdded, failedAccounts: failed, todayRows, backfilledRows: backfilled, draftVideosDeleted, ms: Date.now() - t0 }
   console.log('[snapshot] done', JSON.stringify(summary))
   return json(summary)
 })

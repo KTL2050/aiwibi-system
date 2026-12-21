@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Button, Card, Celebrate, Pill, ProgressSteps, Skeleton, useOnce } from '@/components/ui';
 import { getSupabase } from '@/lib/supabase';
 import { useSuperMom } from '@/lib/useSuperMom';
+import { checkDraftFile, draftVideoUrl, megabytes, removeDraftVideos, uploadDraftVideo, DRAFT_BUCKET } from '@/lib/draftVideo';
 import { isHttpUrl, money, shortDate, type Draft, type Invitation, type InvitationStatus } from '@/lib/types';
 import s from './page.module.css';
 
@@ -22,67 +23,168 @@ function dateTime(iso: string) {
   return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
-function DraftForm({ inv, version, demo, onSent }: {
-  inv: Invitation; version: number; demo?: boolean; onSent: (d: Draft) => void;
+function DraftForm({ inv, version, userId, previous, demo, onSent }: {
+  inv: Invitation; version: number; userId: string; previous: Draft[]; demo?: boolean; onSent: (d: Draft) => void;
 }) {
+  // She picks a video from her gallery (main way) or pastes a link (backup).
+  const [mode, setMode] = useState<'video' | 'link'>('video');
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const [link, setLink] = useState('');
   const [note, setNote] = useState('');
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const linkOk = isHttpUrl(link);
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setError(null);
+    const problem = checkDraftFile(f);
+    setFileError(problem);
+    setFile(problem ? null : f);
+    setPreview(problem ? null : URL.createObjectURL(f));
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!linkOk) return;
-    setBusy(true);
     setError(null);
+    if (mode === 'video' && !file) { setFileError(fileError ?? 'Choose your video first.'); return; }
+    if (mode === 'link' && !linkOk) return;
+    setBusy(true);
+    let uploaded: string | null = null;
     try {
       let id = `demo-${version}`;
-      if (!demo) {
+      let path: string | null = null;
+      if (mode === 'video' && file) {
+        if (demo) {
+          for (let p = 0; p <= 1.001; p += 0.1) { setProgress(p); await new Promise((r) => setTimeout(r, 120)); }
+          path = `demo/${inv.id}/${file.name}`;
+        } else {
+          setProgress(0);
+          uploaded = await uploadDraftVideo(file, userId, inv.id, setProgress);
+          path = uploaded;
+          const { data, error: rpcError } = await getSupabase().rpc('sm_submit_draft_video', {
+            p_invitation: inv.id, p_path: uploaded, p_note: note.trim() || null,
+          });
+          if (rpcError) throw rpcError;
+          id = data as string;
+          uploaded = null; // it's a draft now; don't clean it up
+        }
+      } else if (!demo) {
         const { data, error: rpcError } = await getSupabase().rpc('sm_submit_draft', {
           p_invitation: inv.id, p_link: link.trim(), p_note: note.trim() || null,
         });
         if (rpcError) throw rpcError;
         id = data as string;
       }
+      // Her older versions' videos aren't needed any more: delete them.
+      if (!demo) await removeDraftVideos(previous);
       onSent({
-        id, invitation_id: inv.id, version, link: link.trim(), note: note.trim() || null,
-        submitted_at: new Date().toISOString(), decision: null, feedback: null, change_items: [], reviewed_at: null,
+        id, invitation_id: inv.id, version, link: mode === 'link' ? link.trim() : null, video_path: path, video_removed_at: null,
+        note: note.trim() || null, submitted_at: new Date().toISOString(), decision: null, feedback: null, change_items: [], reviewed_at: null,
       });
     } catch (err) {
+      if (uploaded) { try { await getSupabase().storage.from(DRAFT_BUCKET).remove([uploaded]); } catch { /* nightly clean-up */ } }
       setError(err instanceof Error ? err.message : 'Could not send. Please try again.');
+      setProgress(null);
       setBusy(false);
     }
   };
+
+  const pct = progress === null ? null : Math.round(progress * 100);
 
   return (
     <Card className={s.panel}>
       <form onSubmit={submit} noValidate>
         <h2 className={s.panelTitle}>{version === 1 ? 'Send your draft' : `Send version ${version}`}</h2>
-        <p className={s.text}>Upload your video to Google Drive and paste the share link here. Don&apos;t post it on Instagram yet.</p>
+        <p className={s.text}>Choose your video from your gallery. Don&apos;t post it on {inv.campaign?.platform === 'tiktok' ? 'TikTok' : 'Instagram'} yet.</p>
 
-        <label htmlFor="link" className={s.label}>Video link</label>
-        <input
-          id="link" type="url" inputMode="url" autoComplete="off" placeholder="https://drive.google.com/…"
-          className={`${s.input} ${touched && !linkOk ? s.inputError : ''}`}
-          value={link} onChange={(e) => setLink(e.target.value)} onBlur={() => setTouched(true)}
-          aria-invalid={touched && !linkOk} aria-describedby="link-hint"
-        />
-        {touched && !linkOk
-          ? <p id="link-hint" className={s.error}>Paste the full link, starting with https://</p>
-          : <p id="link-hint" className={s.hint}>In Google Drive, tap Share, set it to &quot;Anyone with the link&quot;, then Copy link.</p>}
+        {mode === 'video' ? (
+          <>
+            <input ref={picker} type="file" accept="video/*" className={s.fileInput} onChange={pick} aria-label="Choose your video" disabled={busy} />
+            {file && preview ? (
+              <div className={s.picked}>
+                <video className={s.pickedVideo} src={preview} controls playsInline preload="metadata" />
+                <div className={s.pickedRow}>
+                  <span className={s.pickedName}>{file.name} · {megabytes(file.size)}</span>
+                  {!busy && <button type="button" className={s.textBtn} onClick={() => picker.current?.click()}>Choose another</button>}
+                </div>
+              </div>
+            ) : (
+              <button type="button" className={s.pickBtn} onClick={() => picker.current?.click()}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="3" /><path d="M16 10l5-3v10l-5-3" /></svg>
+                <span className={s.pickTitle}>Choose video</span>
+                <span className={s.pickSub}>From your gallery · up to 50 MB</span>
+              </button>
+            )}
+            {fileError && <p role="alert" className={s.error}>{fileError}</p>}
+            {pct !== null && (
+              <div className={s.upload} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Uploading your video">
+                <div className={s.uploadBar}><i style={{ width: `${pct}%` }} /></div>
+                <span className={s.uploadText}>{pct < 100 ? `Uploading… ${pct}%` : 'Uploaded'}</span>
+              </div>
+            )}
+            {!busy && (
+              <button type="button" className={s.textBtn} onClick={() => { setMode('link'); setError(null); }}>
+                Video too big or slow internet? Paste a link instead
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <label htmlFor="link" className={s.label}>Video link</label>
+            <input
+              id="link" type="url" inputMode="url" autoComplete="off" placeholder="https://drive.google.com/…"
+              className={`${s.input} ${touched && !linkOk ? s.inputError : ''}`}
+              value={link} onChange={(e) => setLink(e.target.value)} onBlur={() => setTouched(true)}
+              aria-invalid={touched && !linkOk} aria-describedby="link-hint"
+            />
+            {touched && !linkOk
+              ? <p id="link-hint" className={s.error}>Paste the full link, starting with https://</p>
+              : <p id="link-hint" className={s.hint}>In Google Drive, tap Share, set it to &quot;Anyone with the link&quot;, then Copy link.</p>}
+            {!busy && (
+              <button type="button" className={s.textBtn} onClick={() => { setMode('video'); setTouched(false); setError(null); }}>
+                Upload from my gallery instead
+              </button>
+            )}
+          </>
+        )}
 
         <label htmlFor="note" className={s.label}>Note for the reviewer <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></label>
         <textarea id="note" className={s.textarea} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder={version === 1 ? 'Anything we should know?' : 'What did you change?'} />
+          placeholder={version === 1 ? 'Anything we should know?' : 'What did you change?'} disabled={busy} />
 
         {error && <p role="alert" className={s.error}>{error}</p>}
-        <Button type="submit" block className={s.submit} disabled={busy}>{busy ? 'Sending…' : 'Send for review'}</Button>
+        <Button type="submit" block className={s.submit} disabled={busy}>
+          {busy ? (pct !== null && pct < 100 ? 'Uploading…' : 'Sending…') : 'Send for review'}
+        </Button>
+        {mode === 'video' && <p className={s.hint}>Your video is kept only until it&apos;s reviewed, then it&apos;s deleted from Lumio. Keep your own copy on your phone to post.</p>}
       </form>
     </Card>
   );
+}
+
+/** Plays (opens) one of her own uploaded draft videos through a short-lived private link. */
+function WatchButton({ path, demo }: { path: string; demo?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    if (demo) return;
+    setBusy(true);
+    const w = window.open('', '_blank');
+    const url = await draftVideoUrl(path);
+    if (url && w) w.location.href = url; else w?.close();
+    setBusy(false);
+  };
+  return <button type="button" className={s.versionLink} onClick={open} disabled={busy}>{busy ? 'Opening…' : 'Watch'}</button>;
 }
 
 function PostForm({ inv, demo, onPosted }: { inv: Invitation; demo?: boolean; onPosted: () => void }) {
@@ -170,7 +272,7 @@ function DraftScreen() {
       }
       const { data, error } = await getSupabase()
         .from('sm_drafts')
-        .select('id, invitation_id, version, link, note, submitted_at, decision, feedback, change_items, reviewed_at')
+        .select('id, invitation_id, version, link, video_path, video_removed_at, note, submitted_at, decision, feedback, change_items, reviewed_at')
         .eq('invitation_id', inv.id)
         .order('version', { ascending: false });
       if (cancelled) return;
@@ -229,7 +331,7 @@ function DraftScreen() {
           </Card>
         )}
 
-        {current === 'accepted' && <DraftForm inv={inv} version={1} demo={ready?.demo} onSent={sent} />}
+        {current === 'accepted' && <DraftForm inv={inv} version={1} userId={ready!.userId} previous={drafts} demo={ready?.demo} onSent={sent} />}
 
         {current === 'draft_sent' && latest && (
           <Card className={s.panel}>
@@ -258,7 +360,7 @@ function DraftScreen() {
                 </ol>
               )}
             </Card>
-            <DraftForm inv={inv} version={latest.version + 1} demo={ready?.demo} onSent={sent} />
+            <DraftForm inv={inv} version={latest.version + 1} userId={ready!.userId} previous={drafts} demo={ready?.demo} onSent={sent} />
           </>
         )}
 
@@ -270,6 +372,9 @@ function DraftScreen() {
                 <Pill tone="green">Approved</Pill>
               </div>
               {latest?.feedback && <p className={s.text}>{latest.feedback}</p>}
+              {(latest?.video_path || latest?.video_removed_at) && (
+                <p className={s.text}>Your video has been deleted from Lumio now that it&apos;s approved. Post the copy on your phone.</p>
+              )}
             </Card>
             <PostForm inv={inv} demo={ready?.demo} onPosted={posted} />
           </>
@@ -300,7 +405,13 @@ function DraftScreen() {
                   </div>
                   <div className={s.versionDate}>Sent {dateTime(d.submitted_at)}</div>
                 </div>
-                <a href={d.link} target="_blank" rel="noopener noreferrer" className={s.versionLink}>Open</a>
+                {d.video_path
+                  ? <WatchButton path={d.video_path} demo={ready?.demo} />
+                  : d.video_removed_at
+                    ? <span className={s.versionGone}>Video deleted after review</span>
+                    : d.link
+                      ? <a href={d.link} target="_blank" rel="noopener noreferrer" className={s.versionLink}>Open</a>
+                      : null}
               </Card>
             ))}
           </section>
