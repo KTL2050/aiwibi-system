@@ -54,7 +54,7 @@
 
 .grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 16px; }
 .sectionTitle { font-size: 15px; font-weight: 600; }
-.briefText { font-size: 13px; color: #3d3d4e; line-height: 1.55; margin-top: 6px; }
+.briefText { font-size: 13px; color: #3d3d4e; line-height: 1.55; margin-top: 6px; white-space: pre-line; }
 .rules { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; font-size: 13px; }
 .rules li { display: flex; gap: 8px; }
 .ok { color: var(--green-text); font-weight: 700; }
