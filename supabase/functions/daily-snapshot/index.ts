@@ -15,6 +15,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { fetchAccountPosts, extraMetrics, listIntegrations, healthFields } from '../_shared/postpeer.ts'
 import { brandTagsByUser, existingKeys, addTaggedVideos } from '../_shared/hashtag.ts'
+import { waitingToPost, markFoundPosts } from '../_shared/smPosts.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -253,6 +254,21 @@ Deno.serve(async (req) => {
   }
   console.log(`[hashtag] ${hashtagAdded} tagged videos added`)
 
+  // Super Moms: approved drafts posted with the campaign hashtag count as posted,
+  // without the mom pasting the link (supabase/sm_hashtag_posts.sql).
+  let campaignPostsFound = 0
+  try {
+    const waiting = await waitingToPost(db)
+    for (let i = 0; i < toFetch.length; i++) {
+      const a: any = toFetch[i], list = waiting.get(a.user_id)
+      if (!list?.length || !payloads[i]?.posts?.length) continue
+      campaignPostsFound += await markFoundPosts(db, list, a.platform, payloads[i].posts)
+    }
+  } catch (e) {
+    console.log('[sm-post] nightly check failed:', (e as Error).message)
+  }
+  console.log(`[sm-post] ${campaignPostsFound} campaign posts found by hashtag`)
+
   // 2) Backfill: earlier daily cache copies (account:<id>:<YYYY-MM-DD>) that
   //    aren't snapshots yet. Never overwrites an existing day.
   let backfilled = 0
@@ -277,7 +293,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const summary = { day: today, accounts: list.length, healthChecked: seen.size, hashtagVideosAdded: hashtagAdded, failedAccounts: failed, todayRows, backfilledRows: backfilled, draftVideosDeleted, ms: Date.now() - t0 }
+  const summary = { day: today, accounts: list.length, healthChecked: seen.size, hashtagVideosAdded: hashtagAdded, failedAccounts: failed, todayRows, backfilledRows: backfilled, draftVideosDeleted, campaignPostsFound, ms: Date.now() - t0 }
   console.log('[snapshot] done', JSON.stringify(summary))
   return json(summary)
 })

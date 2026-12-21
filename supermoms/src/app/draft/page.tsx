@@ -194,10 +194,38 @@ function PostForm({ inv, demo, onPosted }: { inv: Invitation; demo?: boolean; on
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Main way: post with the hashtag and we find it. Backup: paste the link.
+  const [showLink, setShowLink] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkNote, setCheckNote] = useState<string | null>(null);
   const urlOk = isHttpUrl(url);
+  const where = c.platform === 'tiktok' ? 'TikTok' : c.platform === 'both' ? 'Instagram or TikTok' : 'Instagram';
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(c.hashtag); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* blocked */ }
+  };
+
+  const checkNow = async () => {
+    setChecking(true);
+    setCheckNote(null);
+    try {
+      if (demo) { await new Promise((r) => setTimeout(r, 1200)); onPosted(); return; }
+      const { data, error: fnError } = await getSupabase().functions.invoke('sm-find-post');
+      if (fnError) throw fnError;
+      const res = data as { found?: number; limited?: boolean; nextAt?: string; message?: string; error?: string };
+      if (res.found) { onPosted(); return; }
+      if (res.error) setCheckNote(res.error);
+      else if (res.message) setCheckNote(res.message);
+      else if (res.limited && res.nextAt) {
+        setCheckNote(`We just checked. You can check again at ${new Date(res.nextAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}, or paste the link below.`);
+      } else {
+        setCheckNote(`We couldn't find it yet. Make sure ${c.hashtag} is in the caption and the post is public. You can check again in 15 minutes, or paste the link below.`);
+      }
+    } catch {
+      setCheckNote('We couldn\u2019t check just now. Please try again, or paste the link below.');
+    } finally {
+      setChecking(false);
+    }
   };
 
   const submit = async (e: FormEvent) => {
@@ -220,30 +248,38 @@ function PostForm({ inv, demo, onPosted }: { inv: Invitation; demo?: boolean; on
 
   return (
     <Card className={s.panel}>
-      <form onSubmit={submit} noValidate>
-        <h2 className={s.panelTitle}>Post it now</h2>
-        <p className={s.text}>
-          Post the approved video publicly on {c.platform === 'tiktok' ? 'TikTok' : 'Instagram'}
-          {c.post_deadline ? ` by ${shortDate(c.post_deadline)}` : ''}, with this hashtag in the caption:
-        </p>
-        <div className={s.hashtagRow}>
-          <span className={s.hashtag}>{c.hashtag}</span>
-          <button type="button" className={s.copy} onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy'}</button>
-        </div>
+      <h2 className={s.panelTitle}>Post it now</h2>
+      <p className={s.text}>
+        Post the approved video publicly on {where}{c.post_deadline ? ` by ${shortDate(c.post_deadline)}` : ''}, with this hashtag in the caption:
+      </p>
+      <div className={s.hashtagRow}>
+        <span className={s.hashtag}>{c.hashtag}</span>
+        <button type="button" className={s.copy} onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy'}</button>
+      </div>
+      <p className={s.text}>That&apos;s all: we find your post ourselves, usually by the next morning. Your fee is paid within 3 days.</p>
 
-        <label htmlFor="post" className={s.label}>Link to your post</label>
-        <input
-          id="post" type="url" inputMode="url" autoComplete="off" placeholder="https://www.instagram.com/reel/…"
-          className={`${s.input} ${touched && !urlOk ? s.inputError : ''}`}
-          value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => setTouched(true)} aria-invalid={touched && !urlOk}
-        />
-        {touched && !urlOk
-          ? <p className={s.error}>Paste the full link, starting with https://</p>
-          : <p className={s.hint}>On your post, tap ⋯ then Copy link. Your fee is paid within 3 days.</p>}
+      <Button block className={s.submit} onClick={checkNow} disabled={checking || busy}>{checking ? 'Looking for your post…' : "I've posted it, check now"}</Button>
+      {checkNote && <p role="status" className={s.checkNote}>{checkNote}</p>}
 
-        {error && <p role="alert" className={s.error}>{error}</p>}
-        <Button type="submit" block className={s.submit} disabled={busy}>{busy ? 'Saving…' : "I've posted it"}</Button>
-      </form>
+      {!showLink ? (
+        <button type="button" className={s.textBtn} onClick={() => setShowLink(true)}>
+          Didn&apos;t use the hashtag, or not sure? Paste the link instead
+        </button>
+      ) : (
+        <form onSubmit={submit} noValidate className={s.linkForm}>
+          <label htmlFor="post" className={s.label}>Link to your post</label>
+          <input
+            id="post" type="url" inputMode="url" autoComplete="off" placeholder="https://www.instagram.com/reel/…"
+            className={`${s.input} ${touched && !urlOk ? s.inputError : ''}`}
+            value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => setTouched(true)} aria-invalid={touched && !urlOk}
+          />
+          {touched && !urlOk
+            ? <p className={s.error}>Paste the full link, starting with https://</p>
+            : <p className={s.hint}>On your post, tap ⋯ then Copy link.</p>}
+          {error && <p role="alert" className={s.error}>{error}</p>}
+          <Button type="submit" variant="secondary" block className={s.submit} disabled={busy || checking}>{busy ? 'Saving…' : 'Send my link'}</Button>
+        </form>
+      )}
     </Card>
   );
 }
