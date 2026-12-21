@@ -17,7 +17,7 @@ const STYLES = `
   #notif-bell{position:relative;cursor:pointer;}
   .ln-badge{
     position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;
-    border-radius:9px;background:#d0361c;color:#fff;border:2px solid #fff;
+    border-radius:9px;background:#7B3FD4;color:#fff;border:2px solid #fff;
     font:600 10.5px/14px 'Inter',system-ui,sans-serif;text-align:center;box-sizing:border-box;
     display:none;pointer-events:none;
   }
