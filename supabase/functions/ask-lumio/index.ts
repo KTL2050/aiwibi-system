@@ -164,55 +164,56 @@ async function knowledge(db: any, countries: string[], brands: string[]) {
 
 // ---------------------------------------------------------------------------
 // Lookup tools. Each runs as the person asking (see runTool), so the database
-// decides what they may see. Strict schemas: every field is required, null = any.
-const str = (d: string) => ({ type: ['string', 'null'], description: d })
-const COUNTRY = str('uganda or kenya; null for all they can see')
-const BRAND = str('brand key, e.g. aiwibi; null for all they can see')
-const ROWS = { type: ['integer', 'null'], description: 'How many rows (default 15)' }
+// decides what they may see. Every field is optional; leave it out for "any".
+// (Not strict: strict tools allow only 16 optional fields in all. runTool checks each value.)
+const str = (d: string) => ({ type: 'string', description: d })
+const COUNTRY = str('uganda or kenya; leave out for all they can see')
+const BRAND = str('brand key, e.g. aiwibi; leave out for all they can see')
+const ROWS = { type: 'integer', description: 'How many rows (default 15)' }
 const tool = (name: string, description: string, properties: Record<string, unknown>) => ({
-  name, description, strict: true,
-  input_schema: { type: 'object', additionalProperties: false, required: Object.keys(properties), properties },
+  name, description,
+  input_schema: { type: 'object', additionalProperties: false, properties },
 })
 
 const TOOLS = [
   tool('lumio_videos', 'Lumio videos (submitted on Lumio or found by hashtag) with their newest views, likes, comments, shares and views gained over the last gain_days days. For a Super Mom: only her own videos.', {
     country: COUNTRY, brand: BRAND,
-    creator: str('Part of a creator\'s name; null for everyone'),
-    from: str('Only videos published on/after this date, YYYY-MM-DD; null for any'),
-    to: str('Only videos published on/before this date, YYYY-MM-DD; null for any'),
-    gain_days: { type: ['integer', 'null'], description: 'Window for views_gained, in days (default 30)' },
+    creator: str('Part of a creator\'s name; leave out for everyone'),
+    from: str('Only videos published on/after this date, YYYY-MM-DD; leave out for any'),
+    to: str('Only videos published on/before this date, YYYY-MM-DD; leave out for any'),
+    gain_days: { type: 'integer', description: 'Window for views_gained, in days (default 30)' },
     sort: str('Order: views, likes, comments, shares, gained or newest (default views)'),
     limit: ROWS,
   }),
   tool('lumio_creators', 'Creators with their Lumio video count, last video date, total views, views gained in 30 days, points, tier, connected accounts and whether they are a Super Mom. Sort "quiet" puts those longest without a video first. For a Super Mom: only herself.', {
     country: COUNTRY, brand: BRAND,
-    creator: str('Part of a creator\'s name; null for everyone'),
+    creator: str('Part of a creator\'s name; leave out for everyone'),
     sort: str('Order: views, videos, gained, points, recent or quiet (default views)'),
     limit: ROWS,
   }),
   tool('super_moms_campaigns', 'Super Moms campaigns: one row per invited mom with her step (invited, accepted, declined, draft, approved, posted, paid…), drafts sent and the last review result, post link, post views and likes, and when the bonus days end. Also fee, max bonus, currency, deadline. For a Super Mom: only her own invitations.', {
     country: COUNTRY, brand: BRAND,
-    status: str('Campaign status: draft, live or ended; null for all'),
-    campaign: str('Part of the campaign name; null for all'),
+    status: str('Campaign status: draft, live or ended; leave out for all'),
+    campaign: str('Part of the campaign name; leave out for all'),
   }),
   tool('super_moms_payments', 'Super Moms fees and bonuses: who, which campaign, amount, currency, status (due, paid…), due and paid dates. For a Super Mom: only her own.', {
     country: COUNTRY, brand: BRAND,
-    status: str('e.g. due or paid; null for all'),
+    status: str('e.g. due or paid; leave out for all'),
   }),
   tool('reward_requests', 'Reward requests from the rewards catalogue: who, which reward, points, status, date. For a creator: only her own.', {
     country: COUNTRY, brand: BRAND,
-    status: str('e.g. Pending, Approved, Delivered, Cancelled; null for all'),
+    status: str('e.g. Pending, Approved, Delivered, Cancelled; leave out for all'),
   }),
   tool('lumio_campaigns', 'Everyday Lumio campaigns (not Super Moms): name, description, products, dates, target views, platforms.', {
     country: COUNTRY, brand: BRAND,
   }),
   tool('aiwibi_products', 'Aiwibi products from the online shops (read every Monday): name, country, type, sizes/packs, shop price, whether it is available, a description and the link.', {
-    search: str('A word from the product name or type, e.g. wipes, diapers, lotion, pads; null for all'),
-    country: str('uganda or kenya to get that shop plus aiwibi.com; null for every shop'),
+    search: str('A word from the product name or type, e.g. wipes, diapers, lotion, pads; leave out for all'),
+    country: str('uganda or kenya to get that shop plus aiwibi.com; leave out for every shop'),
     limit: ROWS,
   }),
   tool('top_lumio_videos_anonymous', 'The best Lumio videos in the asker\'s own country and brand over the last days, WITHOUT creator names or links: platform, caption and numbers. Use this for ideas for a Super Mom.', {
-    days: { type: ['integer', 'null'], description: 'Look back this many days (default 60)' },
+    days: { type: 'integer', description: 'Look back this many days (default 60)' },
     limit: ROWS,
   }),
 ]
