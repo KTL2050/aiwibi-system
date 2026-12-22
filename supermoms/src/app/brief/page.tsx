@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { setAskLumioContext } from '@/lib/askLumio';
 import { Button, Card, Celebrate, Pill, Skeleton } from '@/components/ui';
 import { getSupabase } from '@/lib/supabase';
 import { useSuperMom } from '@/lib/useSuperMom';
@@ -53,6 +54,11 @@ function Earnings({ c }: { c: Campaign }) {
 
 function Brief() {
   const id = useSearchParams().get('id');
+  // Ask Lumio (the floating chat) answers about this campaign.
+  useEffect(() => {
+    setAskLumioContext(id ? { page: 'brief', invitationId: id } : { page: 'other' });
+    return () => setAskLumioContext({ page: 'other' });
+  }, [id]);
   const router = useRouter();
   const state = useSuperMom();
   const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);

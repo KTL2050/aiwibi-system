@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { getSupabase } from '@/lib/supabase';
 import { BRANDS, titleCase, type AdminProfile } from '@/lib/useAdmin';
+import { AskLumioSection } from './AskLumioSection';
 import { IdeasSection } from './IdeasSection';
 import { RewardsSection } from './RewardsSection';
 import { TeamSection } from './TeamSection';
@@ -18,11 +19,12 @@ import s from './settings.module.css';
   which one they're editing at the top.
 */
 
-type Tab = 'tiers' | 'rewards' | 'ideas' | 'team';
+type Tab = 'tiers' | 'rewards' | 'ideas' | 'asklumio' | 'team';
 const TABS: { key: Tab; label: string; sub: string }[] = [
   { key: 'tiers', label: 'Points & tiers', sub: 'Bronze, Silver, Gold' },
   { key: 'rewards', label: 'Rewards catalogue', sub: 'What moms can request' },
   { key: 'ideas', label: 'Video ideas', sub: 'Categories and examples' },
+  { key: 'asklumio', label: 'Ask Lumio', sub: 'What the chat knows about products' },
   { key: 'team', label: 'Team', sub: 'Admins and their access' },
 ];
 
@@ -85,13 +87,14 @@ function Settings({ admin }: { admin: AdminProfile }) {
                 {admin.brands.map((b) => <option key={b} value={b}>{brandName(b)}</option>)}
               </select>
             ) : <b>{brandName(scope.brand)}</b>}
-            <em>Each country and brand has its own tiers, rewards and ideas.</em>
+            <em>Each country and brand has its own tiers, rewards, ideas and product notes.</em>
           </div>
         )}
 
         {tab === 'tiers' && <TiersSection scope={scope} scopeLabel={scopeLabel} isSuper={isSuper} demo={demo} />}
         {tab === 'rewards' && <RewardsSection scope={scope} scopeLabel={scopeLabel} userId={admin.userId} demo={demo} />}
         {tab === 'ideas' && <IdeasSection scope={scope} scopeLabel={scopeLabel} demo={demo} />}
+        {tab === 'asklumio' && <AskLumioSection scope={scope} scopeLabel={scopeLabel} userId={admin.userId} demo={demo} />}
         {tab === 'team' && isSuper && <TeamSection brands={brands} userId={admin.userId} demo={demo} />}
         {demo && <p className={s.hint}>Sample data: changes stay on this screen.</p>}
       </div>

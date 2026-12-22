@@ -39,7 +39,7 @@ Write a brief that a scriptwriter will use next week. Plain text, these sections
 Be concrete and practical. Describe formats in your own words; don't copy other creators' scripts. Keep it under 900 words.`
 
 async function writeBrief(client: Anthropic, country: string) {
-  const { name, code } = COUNTRIES[country]
+  const { name } = COUNTRIES[country]
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     { role: 'user', content: `Country: ${name}. Write this week's trend brief.` },
   ]
@@ -59,7 +59,6 @@ async function writeBrief(client: Anthropic, country: string) {
         type: 'web_search_20260209',
         name: 'web_search',
         max_uses: 8,
-        user_location: { type: 'approximate', country: code },
       // deno-lint-ignore no-explicit-any
       } as any],
       messages,

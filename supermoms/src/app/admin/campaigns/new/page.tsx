@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { onAskLumioUse, setAskLumioContext } from '@/lib/askLumio';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Button, Card } from '@/components/ui';
 import { getSupabase } from '@/lib/supabase';
@@ -48,6 +49,17 @@ function CreateCampaign({ admin, editId }: { admin: AdminProfile; editId: string
   const [dos, setDos] = useState('');
   const [donts, setDonts] = useState('');
   const [hashtag, setHashtag] = useState('#');
+
+  // Ask Lumio (the floating chat) sees what's typed so far, and its "Use this"
+  // buttons fill the Brief / Do's / Don'ts boxes.
+  useEffect(() => {
+    setAskLumioContext({ page: 'campaign_form', campaign: { name, product, brief, dos, donts, country, brand, platform } });
+  }, [name, product, brief, dos, donts, country, brand, platform]);
+  useEffect(() => onAskLumioUse((field, text) => {
+    const clean = field === 'brief' ? text : text.split('\n').map((l) => l.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean).join('\n');
+    if (field === 'brief') setBrief(clean); else if (field === 'dos') setDos(clean); else setDonts(clean);
+    document.getElementById(field)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }), []);
   const [deadline, setDeadline] = useState('');
 
   const [moms, setMoms] = useState<SuperMomRow[] | null>(null);
