@@ -2,14 +2,175 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
-  <meta http-equiv="refresh" content="0; url=login.html"/>
-  <title>Aiwibi — Redirecting...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>Lumio — Welcome</title>
+  <meta name="description" content="Lumio: create baby and family videos, post them on TikTok and Instagram, and earn points and rewards."/>
+  <meta name="theme-color" content="#1d1231"/>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3"/>
-<link rel="icon" type="image/png" href="favicon.png?v=3"/>
-<link rel="apple-touch-icon" href="favicon.png?v=3"/>
-  <script>window.location.replace('login.html');</script>
+  <link rel="icon" type="image/png" href="favicon.png?v=3"/>
+  <link rel="apple-touch-icon" href="favicon.png?v=3"/>
+  <script>
+    // Already signed in? Skip the welcome: login.html sends signed-in people to their dashboard.
+    try { if (localStorage.getItem('sb-cqtebvfegeojjkrkzboq-auth-token')) location.replace('login.html'); } catch (e) {}
+  </script>
+  <link rel="preload" as="image" href="welcome/1.jpg"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root { --plum:#1d1231; --violet:#844fc1; --gold:#e2b04a; --lilac:#e6d7f7; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: Inter, system-ui, sans-serif; color: #fff; background: var(--plum);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .stage { position: relative; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background: var(--plum); }
+
+    .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
+    .slide.on { opacity: 1; z-index: 1; }
+    .slide img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      transform: scale(1.02); transition: transform 7s ease-out;
+    }
+    .slide.on img { transform: scale(1.14); }
+    .shade {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(29,18,49,.55) 0%, rgba(29,18,49,0) 22%, rgba(29,18,49,0) 42%, rgba(29,18,49,.85) 68%, #1d1231 92%);
+    }
+    .cap { position: absolute; left: 24px; right: 24px; bottom: calc(190px + env(safe-area-inset-bottom)); z-index: 2; }
+    .cap h1, .cap h2 {
+      font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(30px, 8.5vw, 40px);
+      line-height: 1.05; margin: 0; letter-spacing: -.01em;
+      opacity: 0; transform: translateY(22px); transition: opacity .8s ease .35s, transform .8s ease .35s;
+    }
+    .cap p {
+      font-size: 16px; line-height: 1.5; color: var(--lilac); margin: 12px 0 0; max-width: 30em;
+      opacity: 0; transform: translateY(22px); transition: opacity .8s ease .55s, transform .8s ease .55s;
+    }
+    .slide.on .cap h1, .slide.on .cap h2, .slide.on .cap p { opacity: 1; transform: none; }
+
+    .top {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(20px + env(safe-area-inset-top)) 22px 0;
+    }
+    .top img { height: 30px; width: auto; display: block; }
+    .skip { color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; padding: 8px 4px; opacity: .9; }
+
+    .dots { position: absolute; left: 24px; bottom: calc(160px + env(safe-area-inset-bottom)); z-index: 3; display: flex; gap: 8px; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 8px; border: 0; padding: 0; cursor: pointer;
+      background: rgba(255,255,255,.4); transition: width .4s ease, background .4s ease;
+    }
+    .dot.on { width: 28px; background: var(--gold); }
+
+    .acts {
+      position: absolute; left: 20px; right: 20px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 3;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .btn {
+      display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 16px;
+      font-size: 16px; font-weight: 500; text-decoration: none; transition: transform .15s ease, background .2s ease;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn-main { background: var(--gold); color: var(--plum); }
+    .btn-main:hover { background: #ebbd5c; }
+    .btn-glass {
+      color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .btn-glass:hover { background: rgba(255,255,255,.2); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    /* Computers and tablets: a tall card in the middle, on the plum + glow background. */
+    @media (min-width: 700px) {
+      body {
+        background:
+          radial-gradient(circle at 15% 15%, rgba(123,63,212,.75) 0, rgba(123,63,212,0) 40%),
+          radial-gradient(circle at 88% 75%, rgba(226,176,74,.45) 0, rgba(226,176,74,0) 38%),
+          radial-gradient(circle at 10% 95%, rgba(132,79,193,.6) 0, rgba(132,79,193,0) 40%),
+          var(--plum);
+      }
+      .stage { width: 460px; height: min(860px, calc(100vh - 48px)); border-radius: 32px; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .slide img, .cap h1, .cap h2, .cap p { transition: none !important; }
+      .slide.on img { transform: scale(1.02); }
+    }
+  </style>
 </head>
 <body>
-  <p>Redirecting to <a href="login.html">login</a>...</p>
+  <main class="stage" id="stage" aria-roledescription="carousel" aria-label="Welcome to Lumio">
+    <div class="top">
+      <img src="sm/lumio-logo-white.png" alt="Lumio"/>
+      <a class="skip" href="login.html">Skip</a>
+    </div>
+
+    <section class="slide on" aria-roledescription="slide" aria-label="1 of 3">
+      <img src="welcome/1.jpg" alt="A creator laughing in a colourful studio, with lights and cameras around her" style="object-position: 50% 35%"/>
+      <div class="shade"></div>
+      <div class="cap"><h1>Create with what you love</h1><p>Baby moments, family life, everyday fun: your videos are the content.</p></div>
+    </section>
+    <section class="slide" aria-roledescription="slide" aria-label="2 of 3" aria-hidden="true">
+      <img src="welcome/2.jpg" alt="A woman with TikTok and Instagram icons floating around her phone" style="object-position: 50% 30%" loading="lazy"/>
+      <div class="shade"></div>
+      <div class="cap"><h2>Post on TikTok and Instagram</h2><p>Share from your own accounts. Lumio counts every view for you.</p></div>
+    </section>
+    <section class="slide" aria-roledescription="slide" aria-label="3 of 3" aria-hidden="true">
+      <img src="welcome/3.jpg" alt="A phone on a tripod filming three friends outdoors" style="object-position: 50% 45%" loading="lazy"/>
+      <div class="shade"></div>
+      <div class="cap"><h2>Earn points and rewards</h2><p>Every video earns points you can swap for real rewards.</p></div>
+    </section>
+
+    <div class="dots" role="group" aria-label="Choose a slide">
+      <button class="dot on" aria-label="Slide 1" aria-current="true"></button>
+      <button class="dot" aria-label="Slide 2"></button>
+      <button class="dot" aria-label="Slide 3"></button>
+    </div>
+
+    <div class="acts">
+      <a class="btn btn-main" href="signup.html">Create an account</a>
+      <a class="btn btn-glass" href="login.html">Sign in</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+      var dots = Array.prototype.slice.call(document.querySelectorAll('.dot'));
+      var i = 0, timer = null, EVERY = 5000;
+
+      function go(n) {
+        n = (n + slides.length) % slides.length;
+        if (n === i) return;
+        slides[i].classList.remove('on'); slides[i].setAttribute('aria-hidden', 'true');
+        dots[i].classList.remove('on'); dots[i].removeAttribute('aria-current');
+        i = n;
+        void slides[i].offsetWidth; // restart the zoom and text animation
+        slides[i].classList.add('on'); slides[i].removeAttribute('aria-hidden');
+        dots[i].classList.add('on'); dots[i].setAttribute('aria-current', 'true');
+      }
+      function start() { stop(); timer = setInterval(function () { go(i + 1); }, EVERY); }
+      function stop() { if (timer) clearInterval(timer); timer = null; }
+
+      dots.forEach(function (d, n) { d.addEventListener('click', function () { go(n); start(); }); });
+
+      // Swipe left / right on phones.
+      var x0 = null;
+      var stage = document.getElementById('stage');
+      stage.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+      stage.addEventListener('touchend', function (e) {
+        if (x0 === null) return;
+        var dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (Math.abs(dx) > 40) { go(dx < 0 ? i + 1 : i - 1); start(); }
+      });
+
+      // Pause while the tab is hidden.
+      document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+      start();
+    })();
+  </script>
 </body>
 </html>
