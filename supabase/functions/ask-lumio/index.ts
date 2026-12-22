@@ -168,7 +168,7 @@ async function knowledge(db: any, countries: string[], brands: string[]) {
 const str = (d: string) => ({ type: ['string', 'null'], description: d })
 const COUNTRY = str('uganda or kenya; null for all they can see')
 const BRAND = str('brand key, e.g. aiwibi; null for all they can see')
-const LIMIT = { type: ['integer', 'null'], description: 'How many rows (default 15)' }
+const ROWS = { type: ['integer', 'null'], description: 'How many rows (default 15)' }
 const tool = (name: string, description: string, properties: Record<string, unknown>) => ({
   name, description, strict: true,
   input_schema: { type: 'object', additionalProperties: false, required: Object.keys(properties), properties },
@@ -182,13 +182,13 @@ const TOOLS = [
     to: str('Only videos published on/before this date, YYYY-MM-DD; null for any'),
     gain_days: { type: ['integer', 'null'], description: 'Window for views_gained, in days (default 30)' },
     sort: str('Order: views, likes, comments, shares, gained or newest (default views)'),
-    limit: LIMIT,
+    limit: ROWS,
   }),
   tool('lumio_creators', 'Creators with their Lumio video count, last video date, total views, views gained in 30 days, points, tier, connected accounts and whether they are a Super Mom. Sort "quiet" puts those longest without a video first. For a Super Mom: only herself.', {
     country: COUNTRY, brand: BRAND,
     creator: str('Part of a creator\'s name; null for everyone'),
     sort: str('Order: views, videos, gained, points, recent or quiet (default views)'),
-    limit: LIMIT,
+    limit: ROWS,
   }),
   tool('super_moms_campaigns', 'Super Moms campaigns: one row per invited mom with her step (invited, accepted, declined, draft, approved, posted, paid…), drafts sent and the last review result, post link, post views and likes, and when the bonus days end. Also fee, max bonus, currency, deadline. For a Super Mom: only her own invitations.', {
     country: COUNTRY, brand: BRAND,
@@ -209,11 +209,11 @@ const TOOLS = [
   tool('aiwibi_products', 'Aiwibi products from the online shops (read every Monday): name, country, type, sizes/packs, shop price, whether it is available, a description and the link.', {
     search: str('A word from the product name or type, e.g. wipes, diapers, lotion, pads; null for all'),
     country: str('uganda or kenya to get that shop plus aiwibi.com; null for every shop'),
-    limit: LIMIT,
+    limit: ROWS,
   }),
   tool('top_lumio_videos_anonymous', 'The best Lumio videos in the asker\'s own country and brand over the last days, WITHOUT creator names or links: platform, caption and numbers. Use this for ideas for a Super Mom.', {
     days: { type: ['integer', 'null'], description: 'Look back this many days (default 60)' },
-    limit: LIMIT,
+    limit: ROWS,
   }),
 ]
 
