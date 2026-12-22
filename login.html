@@ -401,11 +401,11 @@
       }
     }
 
-    /* ══ No image panel (22 Dec 2026): the form sits alone in the middle,
-       like signup.html. The panel's HTML stays because the script reads it. ══ */
-    .auth-visual-panel { display: none !important; }
-    .auth-shell { max-width: 420px; }
-    @media (max-width: 960px) {
+    /* ══ Phones only (22 Dec 2026): no image panel, the form sits alone in the
+       middle like signup.html. Tablets and computers keep the photo panel.
+       The panel's HTML stays because the script reads it. ══ */
+    @media (max-width: 600px) {
+      .auth-visual-panel { display: none !important; }
       .page { padding: 20px 16px; align-items: center; }
       .blob { display: block; }
       .auth-shell {
@@ -423,7 +423,7 @@
 <link rel="icon" type="image/png" href="favicon.png?v=3"/>
 <link rel="apple-touch-icon" href="favicon.png?v=3"/>
 <link rel="stylesheet" href="lumio-tracker.css?v=20261217a"/>
-<link rel="stylesheet" href="auth-glass.css?v=20261222a"/>
+<link rel="stylesheet" href="auth-glass.css?v=20261222b" media="(max-width: 600px)"/>
 </head>
 <body class="lt-blue auth">
 
@@ -438,7 +438,7 @@
     <!-- ══ LOGIN ══ -->
     <div class="screen active" id="screen-login">
       <div class="logo-wrap">
-        <img class="logo-img" src="sm/lumio-logo-white.png" alt="Lumio — Your ideas in motion"/>
+        <picture><source media="(max-width: 600px)" srcset="sm/lumio-logo-white.png"/><img class="logo-img" src="lumio-logo.png?v=2" alt="Lumio — Your ideas in motion"/></picture>
       </div>
 
       <div class="heading">Welcome to Lumio! &#x1F44B;</div>
