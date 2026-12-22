@@ -27,14 +27,57 @@ body.lt-blue.auth {
 html:has(body.lt-blue.auth),
 body.lt-blue.auth,
 body.lt-blue.auth .page {
-  background:
-    radial-gradient(circle at 15% 12%, rgba(123, 63, 212, .75) 0, rgba(123, 63, 212, 0) 42%),
-    radial-gradient(circle at 88% 78%, rgba(226, 176, 74, .42) 0, rgba(226, 176, 74, 0) 38%),
-    radial-gradient(circle at 8% 96%, rgba(132, 79, 193, .6) 0, rgba(132, 79, 193, 0) 40%),
-    var(--g-plum);
-  background-attachment: fixed;
+  background: var(--g-plum);
 }
-body.lt-blue.auth .blob { display: none; }
+
+/* ── Drifting glow lights (phones): four soft orbs float slowly behind the
+   glass. Drawn by the phone (no image or video to download); only `transform`
+   moves, so it stays smooth on cheaper phones. Still for "reduce motion". ── */
+body.lt-blue.auth .page { isolation: isolate; }
+body.lt-blue.auth .page::before,
+body.lt-blue.auth .page::after,
+body.lt-blue.auth .blob {
+  content: '';
+  display: block;
+  position: fixed;
+  z-index: 0;
+  border-radius: 50%;
+  opacity: 1;
+  pointer-events: none;
+  will-change: transform;
+}
+body.lt-blue.auth .page::before {            /* violet, top left */
+  width: 115vmax; height: 115vmax; top: -45vmax; left: -50vmax; right: auto; bottom: auto;
+  background: radial-gradient(circle, rgba(123, 63, 212, .85) 0, rgba(123, 63, 212, 0) 62%);
+  animation: g-drift-a 19s ease-in-out infinite alternate;
+}
+body.lt-blue.auth .page::after {             /* gold, bottom right */
+  width: 90vmax; height: 90vmax; bottom: -35vmax; right: -40vmax; top: auto; left: auto;
+  background: radial-gradient(circle, rgba(226, 176, 74, .55) 0, rgba(226, 176, 74, 0) 62%);
+  animation: g-drift-b 23s ease-in-out infinite alternate;
+}
+body.lt-blue.auth .blob-tl {                 /* purple, bottom left */
+  width: 80vmax; height: 80vmax; top: auto; bottom: -30vmax; left: -35vmax; right: auto;
+  background: radial-gradient(circle, rgba(132, 79, 193, .7) 0, rgba(132, 79, 193, 0) 62%);
+  animation: g-drift-c 27s ease-in-out infinite alternate;
+}
+body.lt-blue.auth .blob-br {                 /* rose, top right */
+  width: 65vmax; height: 65vmax; top: -20vmax; right: -30vmax; bottom: auto; left: auto;
+  background: radial-gradient(circle, rgba(214, 92, 160, .4) 0, rgba(214, 92, 160, 0) 62%);
+  animation: g-drift-d 21s ease-in-out infinite alternate;
+}
+body.lt-blue.auth :is(.auth-shell, .page > .card) { z-index: 1; }
+
+@keyframes g-drift-a { 0% { transform: translate(0, 0) scale(1); }    50% { transform: translate(28vw, 18vh) scale(1.15); } 100% { transform: translate(8vw, 42vh) scale(.95); } }
+@keyframes g-drift-b { 0% { transform: translate(0, 0) scale(1); }    50% { transform: translate(-30vw, -22vh) scale(1.2); } 100% { transform: translate(-12vw, -48vh) scale(1); } }
+@keyframes g-drift-c { 0% { transform: translate(0, 0) scale(1.05); } 50% { transform: translate(35vw, -25vh) scale(.9); } 100% { transform: translate(20vw, -55vh) scale(1.1); } }
+@keyframes g-drift-d { 0% { transform: translate(0, 0) scale(.9); }   50% { transform: translate(-25vw, 30vh) scale(1.1); } 100% { transform: translate(-40vw, 12vh) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  body.lt-blue.auth .page::before,
+  body.lt-blue.auth .page::after,
+  body.lt-blue.auth .blob { animation: none; }
+}
 
 /* ── The frosted card (login: the shell is the card; signup/reset: .card) ── */
 body.lt-blue.auth .auth-shell,
