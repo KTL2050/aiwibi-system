@@ -12,6 +12,11 @@
 // Trends come from the weekly summary idea-trends writes (no web search per
 // question). Limits: admins 30 questions a day, Super Moms 10 (East Africa day).
 //
+// Lumio data: Claude can look up videos, creators, campaigns, payments and reward
+// requests with the tools below (supabase/ask_lumio_data.sql). Every lookup runs
+// AS THE PERSON ASKING (their own sign-in), so the database's own rules decide
+// what they see: admins their countries + brands, Super Moms only themselves.
+//
 //   POST { chatId?: string, text: string, page?: 'campaign_form' | 'brief' | 'other',
 //          campaign?: { name, product, brief, dos, donts, country, brand, platform },  // admin form
 //          invitationId?: string }                                                    // mom's brief
@@ -36,6 +41,9 @@ function json(body: unknown, status = 200) {
 const LIMIT = { admin: 30, mom: 10 }
 const MAX_QUESTION_CHARS = 1500
 const MAX_TURNS_PER_CHAT = 20   // then start a new chat (keeps each request small)
+const MAX_LOOKUP_ROUNDS = 4     // tool rounds per question
+const DEADLINE_MS = 100_000     // stop looking things up after this and answer (functions stop at 150 s)
+const MAX_RESULT_CHARS = 14_000 // per lookup result sent to Claude
 const COUNTRY_NAMES: Record<string, string> = { uganda: 'Uganda', kenya: 'Kenya' }
 
 // Start of "today" in East Africa Time (UTC+3), the day the limit counts.
@@ -76,7 +84,20 @@ What you can talk about: baby and motherhood content and trends, filming and edi
 
 How to answer:
 - Base advice on the trend summary and the Lumio facts below. The trend summary is about a week old at most; say "this week" or "lately", not "today". If the trend summary is missing, use what generally works in baby and mum videos and say so briefly.
-- Use only the Lumio facts and product notes given to you. If you don't know something about Lumio, a payment, a product or someone's account, say so and suggest asking an admin. Never invent prices, amounts, dates, rules or product claims.
+- Use only the Lumio facts, product information and lookup results given to you. If you don't know something about Lumio, a payment, a product or someone's account, say so and suggest asking an admin. Never invent prices, amounts, dates, rules or product claims.
+
+Lumio's own data (the lookup tools):
+- Whenever a question is about Lumio's own videos, creators, campaigns, drafts, payments or reward requests, look it up with the tools instead of guessing. Use as few lookups as you need (usually one or two), with filters (country, brand, creator, dates) that match the question.
+- Each lookup only returns what this person is allowed to see. Admins see their own countries and brands; a Super Mom sees only her own videos, campaigns and payments. If a lookup comes back empty, say you found nothing; don't guess why beyond that.
+- Numbers are from Lumio's nightly check (as of last night). Instagram doesn't share views for every account, so a video can show 0 views with likes; then compare by likes and say so.
+- Give figures exactly as the lookup returned them, with the currency for money. When you compare or rank, say over which period.
+- To a Super Mom, never name or describe other creators. For ideas from other moms' videos use top_lumio_videos_anonymous, which has no names.
+- You never have mobile money numbers, phone numbers or emails; if asked, say they're on the admin pages.
+
+Aiwibi's products:
+- You always have the product names from Aiwibi's online shops (aiwibi-uganda.com for Uganda, aiwibi.ke for Kenya, aiwibi.com for everywhere). For sizes, packs, prices, descriptions or a link, look the product up with aiwibi_products.
+- Prices: give the shop price with its currency (UGX from aiwibi-uganda.com, KES from aiwibi.ke) and say it's the shop price as of the date in the lookup. aiwibi.com shows no prices. If a product shows available = false, say it isn't in the shop right now.
+- Describe products using the shop description and product notes, in your own words; still no medical or health claims, even if a description makes one.
 - Be practical and short. Plain text, short paragraphs; simple "- " lists are fine; no headings, no tables, no markdown bold. Answer in the language you were asked in (English, Swahili, Luganda or a mix are all fine).
 - Baby safety comes first. Never suggest unsafe practices (unsafe sleep positions, a baby alone on a high surface, a baby near water unattended, choking hazards, filming while driving). No medical or health claims about products (e.g. "cures rash", "prevents illness"); for a baby's health, say to see a health worker.
 - Don't copy other creators' scripts or captions; describe formats in your own words.
@@ -118,8 +139,129 @@ async function knowledge(db: any, countries: string[], brands: string[]) {
   parts.push('Tiers:\n' + ((tiers.data ?? []).map((t: any) => `- ${where(t)}: ${t.name} from ${t.min_points} points${t.reward_title ? ` (reward: ${t.reward_title})` : ''}`).join('\n') || '(None set.)'))
   parts.push('Rewards catalogue:\n' + ((rewards.data ?? []).map((r: any) => `- ${where(r)}: ${r.title}, ${r.points_cost} points`).join('\n') || '(None set.)'))
   parts.push('Brand hashtags for everyday Lumio videos:\n' + ((brandRows.data ?? []).filter((b: any) => b.hashtag && b.hashtag_visible).map((b: any) => `- ${b.name}: ${b.hashtag}`).join('\n') || '(None shown to creators yet.)'))
-  parts.push('Product notes from the Lumio team:\n' + ((notes.data ?? []).filter((n: any) => n.products?.trim()).map((n: any) => `${where(n)}:\n${n.products.trim()}`).join('\n\n') || '(None yet. If asked about a product, say you don\'t have details on it yet and suggest asking an admin.)'))
+  // Products as named in Lumio's own campaigns (Super Moms and everyday Lumio campaigns).
+  const [smc, lc] = await Promise.all([
+    db.from('sm_campaigns').select('name, product, country, brand').in('country', countries).in('brand', brands).neq('status', 'draft').order('created_at', { ascending: false }).limit(20),
+    db.from('campaigns').select('name, products, description, country, brand').in('country', countries).in('brand', brands).eq('is_draft', false).order('created_at', { ascending: false }).limit(20),
+  ])
+  const named = [
+    ...(smc.data ?? []).filter((c: any) => c.product).map((c: any) => `- ${where(c)}: ${c.product} (Super Moms campaign "${c.name}")`),
+    ...(lc.data ?? []).filter((c: any) => c.products || c.description).map((c: any) => `- ${where(c)}: ${clip(Array.isArray(c.products) ? c.products.join(', ') : c.products, 300) || clip(c.description, 300)} (Lumio campaign "${c.name}")`),
+  ]
+  // Product names from Aiwibi's shops (details come from the aiwibi_products lookup).
+  const { data: shopRows } = await db.from('aiwibi_products').select('title, country, available')
+    .in('country', [...countries, 'global']).order('title').limit(400)
+  const SHOP_NAME: Record<string, string> = { uganda: 'aiwibi-uganda.com (Uganda, UGX)', kenya: 'aiwibi.ke (Kenya, KES)', global: 'aiwibi.com (everywhere, no prices)' }
+  const byShop = [...countries, 'global'].map((c) => {
+    const names = (shopRows ?? []).filter((r: any) => r.country === c).map((r: any) => r.available ? r.title : `${r.title} (not available now)`)
+    return names.length ? `${SHOP_NAME[c] ?? c}: ${names.join('; ')}` : ''
+  }).filter(Boolean)
+  parts.push('Aiwibi products in the online shops (names only; use the aiwibi_products lookup for details):\n' + (byShop.join('\n') || '(Not read yet.)'))
+  parts.push('Products named in Lumio campaigns:\n' + (named.join('\n') || '(None yet.)'))
+  parts.push('Product notes from the Lumio team (these win over anything else):\n' + ((notes.data ?? []).filter((n: any) => n.products?.trim()).map((n: any) => `${where(n)}:\n${n.products.trim()}`).join('\n\n') || '(None written. Use the products named in campaigns and rewards above; for details you don\'t have, such as sizes or prices, say so and suggest asking an admin.)'))
   return parts.join('\n\n')
+}
+
+// ---------------------------------------------------------------------------
+// Lookup tools. Each runs as the person asking (see runTool), so the database
+// decides what they may see. Strict schemas: every field is required, null = any.
+const str = (d: string) => ({ type: ['string', 'null'], description: d })
+const COUNTRY = str('uganda or kenya; null for all they can see')
+const BRAND = str('brand key, e.g. aiwibi; null for all they can see')
+const LIMIT = { type: ['integer', 'null'], description: 'How many rows (default 15)' }
+const tool = (name: string, description: string, properties: Record<string, unknown>) => ({
+  name, description, strict: true,
+  input_schema: { type: 'object', additionalProperties: false, required: Object.keys(properties), properties },
+})
+
+const TOOLS = [
+  tool('lumio_videos', 'Lumio videos (submitted on Lumio or found by hashtag) with their newest views, likes, comments, shares and views gained over the last gain_days days. For a Super Mom: only her own videos.', {
+    country: COUNTRY, brand: BRAND,
+    creator: str('Part of a creator\'s name; null for everyone'),
+    from: str('Only videos published on/after this date, YYYY-MM-DD; null for any'),
+    to: str('Only videos published on/before this date, YYYY-MM-DD; null for any'),
+    gain_days: { type: ['integer', 'null'], description: 'Window for views_gained, in days (default 30)' },
+    sort: str('Order: views, likes, comments, shares, gained or newest (default views)'),
+    limit: LIMIT,
+  }),
+  tool('lumio_creators', 'Creators with their Lumio video count, last video date, total views, views gained in 30 days, points, tier, connected accounts and whether they are a Super Mom. Sort "quiet" puts those longest without a video first. For a Super Mom: only herself.', {
+    country: COUNTRY, brand: BRAND,
+    creator: str('Part of a creator\'s name; null for everyone'),
+    sort: str('Order: views, videos, gained, points, recent or quiet (default views)'),
+    limit: LIMIT,
+  }),
+  tool('super_moms_campaigns', 'Super Moms campaigns: one row per invited mom with her step (invited, accepted, declined, draft, approved, posted, paid…), drafts sent and the last review result, post link, post views and likes, and when the bonus days end. Also fee, max bonus, currency, deadline. For a Super Mom: only her own invitations.', {
+    country: COUNTRY, brand: BRAND,
+    status: str('Campaign status: draft, live or ended; null for all'),
+    campaign: str('Part of the campaign name; null for all'),
+  }),
+  tool('super_moms_payments', 'Super Moms fees and bonuses: who, which campaign, amount, currency, status (due, paid…), due and paid dates. For a Super Mom: only her own.', {
+    country: COUNTRY, brand: BRAND,
+    status: str('e.g. due or paid; null for all'),
+  }),
+  tool('reward_requests', 'Reward requests from the rewards catalogue: who, which reward, points, status, date. For a creator: only her own.', {
+    country: COUNTRY, brand: BRAND,
+    status: str('e.g. Pending, Approved, Delivered, Cancelled; null for all'),
+  }),
+  tool('lumio_campaigns', 'Everyday Lumio campaigns (not Super Moms): name, description, products, dates, target views, platforms.', {
+    country: COUNTRY, brand: BRAND,
+  }),
+  tool('aiwibi_products', 'Aiwibi products from the online shops (read every Monday): name, country, type, sizes/packs, shop price, whether it is available, a description and the link.', {
+    search: str('A word from the product name or type, e.g. wipes, diapers, lotion, pads; null for all'),
+    country: str('uganda or kenya to get that shop plus aiwibi.com; null for every shop'),
+    limit: LIMIT,
+  }),
+  tool('top_lumio_videos_anonymous', 'The best Lumio videos in the asker\'s own country and brand over the last days, WITHOUT creator names or links: platform, caption and numbers. Use this for ideas for a Super Mom.', {
+    days: { type: ['integer', 'null'], description: 'Look back this many days (default 60)' },
+    limit: LIMIT,
+  }),
+]
+
+const RPC: Record<string, string> = {
+  lumio_videos: 'ask_lumio_videos', lumio_creators: 'ask_lumio_creators', super_moms_campaigns: 'ask_lumio_campaigns',
+  super_moms_payments: 'ask_lumio_payments', reward_requests: 'ask_lumio_reward_requests', top_lumio_videos_anonymous: 'ask_lumio_top_videos_anon',
+}
+const lower = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().toLowerCase() : null)
+const text_ = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 100) : null)
+const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
+const int = (v: unknown) => (Number.isInteger(v) ? v as number : null)
+
+/** Runs one lookup with the asker's own sign-in. Returns text for Claude. */
+async function runTool(userDb: any, name: string, input: any): Promise<{ text: string; error?: boolean }> {
+  let res: { data: any; error: any }
+  const i = input ?? {}
+  if (name === 'lumio_campaigns') {
+    let q = userDb.from('campaigns').select('name, description, products, start_date, end_date, target_views, max_points, allow_tiktok, allow_instagram, country, brand, is_draft')
+      .order('start_date', { ascending: false }).limit(30)
+    if (lower(i.country)) q = q.eq('country', lower(i.country))
+    if (lower(i.brand)) q = q.eq('brand', lower(i.brand))
+    res = await q
+  } else if (name === 'aiwibi_products') {
+    res = await userDb.rpc('ask_lumio_products', { p_search: text_(i.search), p_country: lower(i.country), p_limit: int(i.limit) })
+  } else if (RPC[name]) {
+    const args: Record<string, unknown> =
+      name === 'lumio_videos' ? { p_country: lower(i.country), p_brand: lower(i.brand), p_creator: text_(i.creator), p_from: day(i.from), p_to: day(i.to), p_gain_days: int(i.gain_days), p_sort: lower(i.sort) ?? 'views', p_limit: int(i.limit) }
+      : name === 'lumio_creators' ? { p_country: lower(i.country), p_brand: lower(i.brand), p_creator: text_(i.creator), p_sort: lower(i.sort) ?? 'views', p_limit: int(i.limit) }
+      : name === 'super_moms_campaigns' ? { p_country: lower(i.country), p_brand: lower(i.brand), p_status: lower(i.status), p_campaign: text_(i.campaign) }
+      : name === 'top_lumio_videos_anonymous' ? { p_days: int(i.days), p_limit: int(i.limit) }
+      : { p_country: lower(i.country), p_brand: lower(i.brand), p_status: text_(i.status) }
+    res = await userDb.rpc(RPC[name], args)
+  } else {
+    return { text: `Unknown lookup ${name}.`, error: true }
+  }
+  if (res.error) {
+    console.log(`[ask-lumio] lookup ${name} failed:`, res.error.message)
+    return { text: 'That lookup failed. Answer without it and say the data could not be read just now.', error: true }
+  }
+  const rows = (res.data ?? []) as any[]
+  if (!rows.length) return { text: 'No rows: nothing found that this person can see with those filters.' }
+  let out = JSON.stringify(rows)
+  if (out.length > MAX_RESULT_CHARS) {
+    let keep = rows.length
+    while (keep > 1 && JSON.stringify(rows.slice(0, keep)).length > MAX_RESULT_CHARS) keep = Math.floor(keep * 0.7)
+    out = JSON.stringify(rows.slice(0, keep)) + `\n(${rows.length - keep} more rows not shown; narrow the filters to see them.)`
+  }
+  return { text: `${rows.length} row(s):\n${out}` }
 }
 
 function parseReply(response: Anthropic.Beta.BetaMessage) {
@@ -142,6 +284,11 @@ Deno.serve(async (req) => {
   const URL_ = Deno.env.get('SUPABASE_URL')!
   const asCaller = createClient(URL_, SECRET, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
   const db = createClient(URL_, SECRET, { auth: { persistSession: false, autoRefreshToken: false } })
+  // Lookups run as the person asking: publishable key + their own sign-in, so row security applies.
+  const userDb = createClient(URL_, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
 
   const { data: { user } } = await asCaller.auth.getUser()
   if (!user) return json({ error: 'Please sign in again.' }, 401)
@@ -223,9 +370,10 @@ Don'ts: ${clip(c.donts, 2000)}`
     chatId = chat.id
     const { data: rows } = await db.from('ask_lumio_messages')
       .select('role, text, content').eq('chat_id', chatId).order('id')
-    history = (rows ?? []).map((r: any) => r.role === 'assistant' && r.content
-      ? { role: 'assistant', content: r.content }
-      : { role: r.role, content: r.text })
+    // Replay every turn exactly as it happened (lookups included), so nothing earlier is edited.
+    history = (rows ?? []).flatMap((r: any) => r.role === 'assistant' && r.content
+      ? (Array.isArray(r.content?.turn) ? r.content.turn : [{ role: 'assistant', content: r.content }])
+      : [{ role: r.role, content: r.text }])
     if (history.filter((m) => m.role === 'user').length >= MAX_TURNS_PER_CHAT) {
       return json({ error: 'This chat is full. Tap "New chat" to keep going.' }, 400)
     }
@@ -236,10 +384,16 @@ Don'ts: ${clip(c.donts, 2000)}`
     : `You are talking to ${String(profile?.full_name || '').trim().split(/\s+/)[0] || 'a Super Mom'}, a Super Mom in ${COUNTRY_NAMES[countries[0]]}.`
 
   let reply: { answer: string; use: any }
-  let response: Anthropic.Beta.BetaMessage
+  let response!: Anthropic.Beta.BetaMessage
+  const turn: any[] = []   // this question's messages after the question itself: lookups and the answer
+  let lookups = 0
+  const started = Date.now()
   try {
     const known = await knowledge(db, countries, brands)
-    response = await new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') }).beta.messages.create({
+    const claude = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') })
+    for (let round = 0; ; round++) {
+    const last = round >= MAX_LOOKUP_ROUNDS || Date.now() - started > DEADLINE_MS
+    response = await claude.beta.messages.create({
       model: 'claude-opus-5-5',
       max_tokens: 16000,
       betas: ['server-side-fallback-2026-07-01'],
@@ -255,10 +409,23 @@ Don'ts: ${clip(c.donts, 2000)}`
       system: [
         { type: 'text', text: INSTRUCTIONS },
         { type: 'text', text: `${LUMIO_FACTS}\n\n${known}` },
-        { type: 'text', text: `${who}\n${pageNote ? `\n${pageNote}` : `They are on ${page === 'campaign_form' ? 'the campaign form' : 'a Lumio screen'}; no campaign is open.`}` },
+        { type: 'text', text: `Today is ${new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)} (East Africa Time).\n${who}\n${pageNote ? `\n${pageNote}` : `They are on ${page === 'campaign_form' ? 'the campaign form' : 'a Lumio screen'}; no campaign is open.`}` },
       ],
-      messages: [...history, { role: 'user', content: text }],
+      tools: TOOLS as any,
+      // Last round: no more lookups, answer with what's been found.
+      tool_choice: (last ? { type: 'none' } : { type: 'auto' }) as any,
+      messages: [...history, { role: 'user', content: text }, ...turn],
     })
+    turn.push({ role: 'assistant', content: response.content })
+    if (response.stop_reason !== 'tool_use') break
+    const calls = response.content.filter((b: any) => b.type === 'tool_use') as any[]
+    const results = await Promise.all(calls.map(async (c) => {
+      lookups++
+      const r = await runTool(userDb, c.name, c.input)
+      return { type: 'tool_result', tool_use_id: c.id, content: r.text, ...(r.error ? { is_error: true } : {}) }
+    }))
+    turn.push({ role: 'user', content: results })
+    }
     reply = parseReply(response)
     if (page !== 'campaign_form' || !isAdmin) reply.use = null
     if (!reply.answer) throw new Error('empty answer')
@@ -282,11 +449,11 @@ Don'ts: ${clip(c.donts, 2000)}`
   if (chatId) {
     const { error } = await db.from('ask_lumio_messages').insert([
       { chat_id: chatId, user_id: user.id, role: 'user', text, page },
-      { chat_id: chatId, user_id: user.id, role: 'assistant', text: reply.answer, use_text: reply.use, content: response.content, page },
+      { chat_id: chatId, user_id: user.id, role: 'assistant', text: reply.answer, use_text: reply.use, content: { turn }, page },
     ])
     if (error) console.log('[ask-lumio] save failed', error.message)
   }
 
-  console.log(`[ask-lumio] ${isAdmin ? 'admin' : 'mom'} ${user.id} chat ${chatId} (${page}), usage`, JSON.stringify(response.usage))
+  console.log(`[ask-lumio] ${isAdmin ? 'admin' : 'mom'} ${user.id} chat ${chatId} (${page}), ${lookups} lookups in ${Math.round((Date.now() - started) / 1000)}s, last usage`, JSON.stringify(response.usage))
   return json({ chatId, reply, remaining: Math.max(0, limit - (usedToday ?? 0) - 1) })
 })

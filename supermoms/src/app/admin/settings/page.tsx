@@ -24,7 +24,7 @@ const TABS: { key: Tab; label: string; sub: string }[] = [
   { key: 'tiers', label: 'Points & tiers', sub: 'Bronze, Silver, Gold' },
   { key: 'rewards', label: 'Rewards catalogue', sub: 'What moms can request' },
   { key: 'ideas', label: 'Video ideas', sub: 'Categories and examples' },
-  { key: 'asklumio', label: 'Ask Lumio', sub: 'What the chat knows about products' },
+  { key: 'asklumio', label: 'Ask Lumio', sub: 'Extra product notes (optional)' },
   { key: 'team', label: 'Team', sub: 'Admins and their access' },
 ];
 

@@ -27,11 +27,13 @@ const STARTERS: Record<Who | 'form', string[]> = {
     'Suggest 5 hooks for the first 3 seconds',
   ],
   admin: [
+    'Which creators got the most views in the last 30 days?',
     'What\u2019s trending in baby videos this week?',
+    'Which creators have gone quiet?',
     'Give me 3 campaign ideas for baby wipes',
-    'What should moms never do in a baby video?',
   ],
   mom: [
+    'How are my videos doing this month?',
     'Give me a video idea for this week',
     'How do I film a good video with my phone?',
     'How do points and payments work?',
@@ -93,10 +95,17 @@ export function AskLumio() {
   const [chats, setChats] = useState<ChatRow[] | null>(null);
   const [used, setUsed] = useState<Record<string, boolean>>({});
   const [onForm, setOnForm] = useState(false);
+  const [slow, setSlow] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy]);
+  // After a few seconds the answer is usually waiting on a look-up in Lumio's data.
+  useEffect(() => {
+    if (!busy) return;
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => { clearTimeout(t); setSlow(false); };
+  }, [busy]);
 
   const openPanel = () => {
     setOnForm(getAskLumioContext().page === 'campaign_form');
@@ -196,7 +205,7 @@ export function AskLumio() {
           <header className={s.head}>
             <div className={s.title}>
               <Spark />
-              <div><b>Ask Lumio</b><span>Trends, filming, campaigns and how Lumio works</span></div>
+              <div><b>Ask Lumio</b><span>Your Lumio data, trends, filming and campaigns</span></div>
             </div>
             <div className={s.headBtns}>
               <button type="button" onClick={view === 'history' ? () => setView('chat') : loadChats}>{view === 'history' ? 'Back' : 'Chats'}</button>
@@ -224,8 +233,8 @@ export function AskLumio() {
                 {msgs.length === 0 && (
                   <div className={s.empty}>
                     <p>{who === 'admin'
-                      ? (onForm ? 'Ask for a brief, do\u2019s and don\u2019ts for the campaign you\u2019re writing. You can drop the answer straight into the form.' : 'Ask about trends in baby videos, campaign ideas, or how Lumio works.')
-                      : 'Ask for video ideas, filming tips, or how Lumio works.'}</p>
+                      ? (onForm ? 'Ask for a brief, do\u2019s and don\u2019ts for the campaign you\u2019re writing. You can drop the answer straight into the form.' : 'Ask about your creators, videos, campaigns and payments, trends in baby videos, or how Lumio works.')
+                      : 'Ask how your videos are doing, for video ideas, filming tips, or how Lumio works.'}</p>
                     <div className={s.starters}>
                       {starters.map((q) => <button key={q} type="button" onClick={() => send(q)} disabled={busy}>{q}</button>)}
                     </div>
@@ -251,7 +260,7 @@ export function AskLumio() {
                     )}
                   </div>
                 ))}
-                {busy && <div className={s.theirs}><p className={s.typing}>Thinking…</p></div>}
+                {busy && <div className={s.theirs}><p className={s.typing}>{slow ? 'Looking at Lumio data…' : 'Thinking…'}</p></div>}
                 <div ref={endRef} />
               </div>
 

@@ -10,6 +10,10 @@
 // the SNAPSHOT_CRON_SECRET function secret (same secret as daily-snapshot).
 // It answers straight away and does the work in the background, so the cron
 // call doesn't time out.
+//
+// It also reads Aiwibi's products from the three public shops (Shopify's
+// products.json, no Claude needed) into aiwibi_products, for Ask Lumio's
+// product lookup. A call with the body {"only":"shops"} does just that part.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Anthropic from 'npm:@anthropic-ai/sdk@0.110.0'
@@ -37,6 +41,60 @@ Write a brief that a scriptwriter will use next week. Plain text, these sections
 5. Things to avoid (unsafe baby practices, medical claims, anything platforms take down)
 
 Be concrete and practical. Describe formats in your own words; don't copy other creators' scripts. Keep it under 900 words.`
+
+// Aiwibi's public shops, and the country each one sells in.
+const SHOPS = [
+  { url: 'https://aiwibi-uganda.com', country: 'uganda', currency: 'UGX' },
+  { url: 'https://aiwibi.ke', country: 'kenya', currency: 'KES' },
+  { url: 'https://aiwibi.com', country: 'global', currency: null },   // catalogue, no prices
+]
+
+const plain = (html: unknown) => String(html ?? '')
+  .replace(/<(br|\/p|\/li|\/h\d)[^>]*>/gi, ' ').replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"')
+  .replace(/\s+/g, ' ').trim()
+
+/** Reads every product from each shop and saves it. Never throws. */
+async function syncShops(db: any) {
+  for (const shop of SHOPS) {
+    try {
+      const started = new Date().toISOString()
+      const rows: any[] = []
+      for (let page = 1; page <= 10; page++) {
+        const res = await fetch(`${shop.url}/products.json?limit=250&page=${page}`, { headers: { 'User-Agent': 'Lumio product sync' } })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const products = ((await res.json())?.products ?? []) as any[]
+        for (const p of products) {
+          const prices = (p.variants ?? []).map((v: any) => Number(v.price)).filter((n: number) => n > 0)
+          rows.push({
+            shop: shop.url, handle: p.handle, country: shop.country,
+            title: String(p.title ?? '').trim(),
+            product_type: p.product_type || null,
+            tags: Array.isArray(p.tags) ? p.tags.join(', ') : (p.tags || null),
+            description: plain(p.body_html).slice(0, 1200) || null,
+            options: (p.options ?? []).filter((o: any) => !(o.name === 'Title' && (o.values ?? []).join() === 'Default Title'))
+              .map((o: any) => `${o.name}: ${(o.values ?? []).join(', ')}`).join('; ') || null,
+            price_min: shop.currency && prices.length ? Math.min(...prices) : null,
+            price_max: shop.currency && prices.length ? Math.max(...prices) : null,
+            currency: shop.currency,
+            available: (p.variants ?? []).some((v: any) => v.available !== false),
+            url: `${shop.url}/products/${p.handle}`,
+            updated_at: started,
+          })
+        }
+        if (products.length < 250) break
+      }
+      if (!rows.length) throw new Error('no products returned')
+      const { error } = await db.from('aiwibi_products').upsert(rows, { onConflict: 'shop,handle' })
+      if (error) throw new Error('save failed: ' + error.message)
+      // Products that are no longer in the shop stay in the table, marked not available.
+      await db.from('aiwibi_products').update({ available: false }).eq('shop', shop.url).lt('updated_at', started)
+      console.log(`[idea-trends] shop ${shop.url}: ${rows.length} products saved`)
+    } catch (e) {
+      console.log(`[idea-trends] shop ${shop.url} failed:`, (e as Error).message)
+    }
+  }
+}
 
 async function writeBrief(client: Anthropic, country: string) {
   const { name } = COUNTRIES[country]
@@ -101,7 +159,14 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, SECRET, { auth: { persistSession: false, autoRefreshToken: false } })
   const client = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') })
 
-  const work = Promise.all(Object.keys(COUNTRIES).map(async (country) => {
+  let only: string | null = null
+  try { only = (await req.json())?.only ?? null } catch { /* no body: the weekly run */ }
+  if (only === 'shops') {
+    EdgeRuntime.waitUntil(syncShops(db))
+    return json({ status: 'started', shops: SHOPS.map((s) => s.url) }, 202)
+  }
+
+  const work = syncShops(db).then(() => Promise.all(Object.keys(COUNTRIES).map(async (country) => {
     try {
       const { brief, sources } = await writeBrief(client, country)
       if (!brief) throw new Error('empty brief')
@@ -113,7 +178,7 @@ Deno.serve(async (req) => {
       else if (e instanceof Anthropic.APIError) console.log(`[idea-trends] ${country}: API error ${e.status}: ${e.message}`)
       else console.log(`[idea-trends] ${country}: failed:`, (e as Error).message)
     }
-  }))
+  })))
 
   EdgeRuntime.waitUntil(work)
   return json({ status: 'started', countries: Object.keys(COUNTRIES) }, 202)

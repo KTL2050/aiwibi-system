@@ -64,8 +64,8 @@ export function AskLumioSection({ scope, scopeLabel, userId, demo }: { scope: Sc
     <Card className={s.panel}>
       <div className={s.panelHead}>
         <div>
-          <h2>What Ask Lumio knows about the products</h2>
-          <p>Ask Lumio is the chat button on every Super Moms screen. It answers questions about {scopeLabel} products only from what you write here, so it never makes up a claim. One line per product works well: what it is, sizes or packs, and how you like it talked about.</p>
+          <h2>Extra product notes (optional)</h2>
+          <p>Ask Lumio, the chat button on every Super Moms screen, already learns the products named in your campaigns and rewards. Write here only what you want to add or correct for {scopeLabel}, such as sizes, packs, or how you like a product talked about. What you write here wins over anything else.</p>
         </div>
       </div>
       {error ? <p className={s.bad}>Couldn&apos;t load: {error}</p> : text === null ? <Skeleton height={180} /> : (
@@ -74,7 +74,7 @@ export function AskLumioSection({ scope, scopeLabel, userId, demo }: { scope: Sc
             Product notes
             <textarea value={text} rows={9} maxLength={6000} placeholder={EXAMPLE} onChange={(e) => setText(e.target.value)} style={{ minHeight: 180, resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, padding: '10px 12px', borderRadius: 10, border: '1px solid var(--line)' }} />
           </label>
-          <p className={s.hint}>Ask Lumio also knows this week&apos;s trends in baby videos, how Lumio and Super Moms work, and your tiers and rewards. Those update on their own.</p>
+          <p className={s.hint}>Ask Lumio also knows this week&apos;s trends in baby videos, how Lumio and Super Moms work, your tiers and rewards, and can look up your creators, videos, campaigns and payments. Those update on their own.</p>
           <div className={s.saveBar}>
             <Button className={s.small} disabled={busy || text.trim() === savedText} onClick={save}>{busy ? 'Saving…' : 'Save notes'}</Button>
           </div>
