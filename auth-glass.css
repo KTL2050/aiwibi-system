@@ -46,32 +46,33 @@ body.lt-blue.auth .blob {
   pointer-events: none;
   will-change: transform;
 }
-body.lt-blue.auth .page::before {            /* violet, top left */
-  width: 115vmax; height: 115vmax; top: -45vmax; left: -50vmax; right: auto; bottom: auto;
-  background: radial-gradient(circle, rgba(123, 63, 212, .85) 0, rgba(123, 63, 212, 0) 62%);
-  animation: g-drift-a 19s ease-in-out infinite alternate;
+body.lt-blue.auth .page::before {            /* violet */
+  width: 85vw; height: 85vw; top: -10vw; left: -25vw; right: auto; bottom: auto;
+  background: radial-gradient(circle, rgba(140, 70, 235, .95) 0, rgba(140, 70, 235, .55) 30%, rgba(140, 70, 235, 0) 58%);
+  animation: g-drift-a 11s ease-in-out infinite;
 }
-body.lt-blue.auth .page::after {             /* gold, bottom right */
-  width: 90vmax; height: 90vmax; bottom: -35vmax; right: -40vmax; top: auto; left: auto;
-  background: radial-gradient(circle, rgba(226, 176, 74, .55) 0, rgba(226, 176, 74, 0) 62%);
-  animation: g-drift-b 23s ease-in-out infinite alternate;
+body.lt-blue.auth .page::after {             /* gold */
+  width: 75vw; height: 75vw; bottom: 0; right: -20vw; top: auto; left: auto;
+  background: radial-gradient(circle, rgba(240, 185, 70, .85) 0, rgba(240, 185, 70, .45) 30%, rgba(240, 185, 70, 0) 58%);
+  animation: g-drift-b 13s ease-in-out infinite;
 }
-body.lt-blue.auth .blob-tl {                 /* purple, bottom left */
-  width: 80vmax; height: 80vmax; top: auto; bottom: -30vmax; left: -35vmax; right: auto;
-  background: radial-gradient(circle, rgba(132, 79, 193, .7) 0, rgba(132, 79, 193, 0) 62%);
-  animation: g-drift-c 27s ease-in-out infinite alternate;
+body.lt-blue.auth .blob-tl {                 /* purple */
+  width: 70vw; height: 70vw; top: auto; bottom: -15vw; left: -20vw; right: auto;
+  background: radial-gradient(circle, rgba(132, 79, 193, .9) 0, rgba(132, 79, 193, .5) 30%, rgba(132, 79, 193, 0) 58%);
+  animation: g-drift-c 15s ease-in-out infinite;
 }
-body.lt-blue.auth .blob-br {                 /* rose, top right */
-  width: 65vmax; height: 65vmax; top: -20vmax; right: -30vmax; bottom: auto; left: auto;
-  background: radial-gradient(circle, rgba(214, 92, 160, .4) 0, rgba(214, 92, 160, 0) 62%);
-  animation: g-drift-d 21s ease-in-out infinite alternate;
+body.lt-blue.auth .blob-br {                 /* rose */
+  width: 60vw; height: 60vw; top: 15vh; right: -15vw; bottom: auto; left: auto;
+  background: radial-gradient(circle, rgba(225, 95, 170, .75) 0, rgba(225, 95, 170, .4) 30%, rgba(225, 95, 170, 0) 58%);
+  animation: g-drift-d 12s ease-in-out infinite;
 }
 body.lt-blue.auth :is(.auth-shell, .page > .card) { z-index: 1; }
 
-@keyframes g-drift-a { 0% { transform: translate(0, 0) scale(1); }    50% { transform: translate(28vw, 18vh) scale(1.15); } 100% { transform: translate(8vw, 42vh) scale(.95); } }
-@keyframes g-drift-b { 0% { transform: translate(0, 0) scale(1); }    50% { transform: translate(-30vw, -22vh) scale(1.2); } 100% { transform: translate(-12vw, -48vh) scale(1); } }
-@keyframes g-drift-c { 0% { transform: translate(0, 0) scale(1.05); } 50% { transform: translate(35vw, -25vh) scale(.9); } 100% { transform: translate(20vw, -55vh) scale(1.1); } }
-@keyframes g-drift-d { 0% { transform: translate(0, 0) scale(.9); }   50% { transform: translate(-25vw, 30vh) scale(1.1); } 100% { transform: translate(-40vw, 12vh) scale(1); } }
+/* Each light loops through a few points around the screen (ends where it starts). */
+@keyframes g-drift-a { 0%,100% { transform: translate(0, 0) scale(1); }    33% { transform: translate(45vw, 30vh) scale(1.2); }  66% { transform: translate(10vw, 55vh) scale(.85); } }
+@keyframes g-drift-b { 0%,100% { transform: translate(0, 0) scale(1); }    33% { transform: translate(-50vw, -35vh) scale(.85); } 66% { transform: translate(-15vw, -60vh) scale(1.2); } }
+@keyframes g-drift-c { 0%,100% { transform: translate(0, 0) scale(1.1); }  33% { transform: translate(55vw, -30vh) scale(.9); }  66% { transform: translate(25vw, -65vh) scale(1.15); } }
+@keyframes g-drift-d { 0%,100% { transform: translate(0, 0) scale(.9); }   33% { transform: translate(-55vw, 35vh) scale(1.15); } 66% { transform: translate(-30vw, -10vh) scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   body.lt-blue.auth .page::before,
