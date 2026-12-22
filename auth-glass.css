@@ -1,0 +1,139 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Lumio sign-in pages: glass look (22 Dec 2026)
+   Used by login.html, signup.html and reset-password.html, linked AFTER
+   lumio-tracker.css. Look only: no page logic depends on anything here.
+   Plum background with violet and gold glows (as the welcome page), a frosted
+   card, soft glass fields, white text and a marigold main button.
+   To undo: remove the <link> to this file from the three pages.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body.lt-blue.auth {
+  --g-plum: #1d1231;
+  --g-gold: #e2b04a;
+  --g-gold-hover: #ebbd5c;
+  --g-lilac: #e6d7f7;
+  --g-soft: rgba(255, 255, 255, .72);
+  --g-faint: rgba(255, 255, 255, .55);
+  --g-line: rgba(255, 255, 255, .28);
+  --g-fill: rgba(255, 255, 255, .10);
+  --g-fill-hover: rgba(255, 255, 255, .16);
+  /* lumio-tracker.css colours links and back buttons with --brand-deep (dark purple):
+     on the glass they need the light gold. */
+  --brand-deep: #f3d68f;
+  color: #fff;
+}
+
+/* ── Background ── */
+html:has(body.lt-blue.auth),
+body.lt-blue.auth,
+body.lt-blue.auth .page {
+  background:
+    radial-gradient(circle at 15% 12%, rgba(123, 63, 212, .75) 0, rgba(123, 63, 212, 0) 42%),
+    radial-gradient(circle at 88% 78%, rgba(226, 176, 74, .42) 0, rgba(226, 176, 74, 0) 38%),
+    radial-gradient(circle at 8% 96%, rgba(132, 79, 193, .6) 0, rgba(132, 79, 193, 0) 40%),
+    var(--g-plum);
+  background-attachment: fixed;
+}
+body.lt-blue.auth .blob { display: none; }
+
+/* ── The frosted card (login: the shell is the card; signup/reset: .card) ── */
+body.lt-blue.auth .auth-shell,
+body.lt-blue.auth .page > .card {
+  background: rgba(255, 255, 255, .10);
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 28px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+body.lt-blue.auth .auth-shell .card { background: transparent; }
+body.lt-blue.auth .page > .card { max-width: 400px; padding: 30px 24px 26px; }
+
+/* ── Text ── */
+body.lt-blue.auth :is(.heading, .success-title, .status-title) { color: #fff; }
+body.lt-blue.auth :is(.subheading, .success-sub, .status-sub, .checking-text) { color: var(--g-soft); }
+body.lt-blue.auth :is(.remember-label, .terms-text, .strength-label) { color: var(--g-soft); }
+body.lt-blue.auth :is(.signup-row, .login-row, .legal-note) { color: var(--g-faint); }
+body.lt-blue.auth :is(.forgot-link, .signup-row a, .login-row a, .terms-text a, .legal-note a) { color: #f3d68f; }
+body.lt-blue.auth :is(.back-link, .back-btn) { color: var(--g-soft); }
+body.lt-blue.auth :is(.back-link:hover, .back-btn:hover) { color: #fff; }
+body.lt-blue.auth .error-msg { color: #ffb4c0; }
+
+/* ── Soft glass fields ── */
+body.lt-blue.auth .field input {
+  background: var(--g-fill);
+  border: 1px solid var(--g-line);
+  border-radius: 14px;
+  color: #fff;
+}
+body.lt-blue.auth .field input::placeholder { color: var(--g-faint); }
+body.lt-blue.auth .field input:focus {
+  background: var(--g-fill-hover);
+  border-color: var(--g-gold);
+  box-shadow: 0 0 0 3px rgba(226, 176, 74, .25);
+}
+body.lt-blue.auth .field input.error-input { border-color: #ff8fa3; }
+/* Keep browser autofill from painting the field white-on-yellow */
+body.lt-blue.auth .field input:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  -webkit-box-shadow: 0 0 0 1000px #3a2857 inset;
+  caret-color: #fff;
+}
+body.lt-blue.auth :is(.field-icon, .eye-btn) { color: var(--g-faint); }
+body.lt-blue.auth :is(.eye-btn:hover, .eye-btn:focus, .eye-btn:active) { color: var(--g-gold); }
+body.lt-blue.auth .match-icon { color: #7ee0a1; }
+
+/* ── Tick boxes ── */
+body.lt-blue.auth .check-box.off,
+body.lt-blue.auth .terms-box:not(.checked) { background: transparent; border: 1.5px solid var(--g-faint); }
+body.lt-blue.auth .check-box:not(.off),
+body.lt-blue.auth .terms-box.checked { background: var(--g-gold); border-color: var(--g-gold); color: var(--g-plum); }
+body.lt-blue.auth :is(.check-box, .terms-box) .ti { color: var(--g-plum); }
+
+/* ── Main button: marigold ── */
+body.lt-blue.auth .btn-primary {
+  background: var(--g-gold);
+  color: var(--g-plum);
+  border-radius: 14px;
+}
+body.lt-blue.auth .btn-primary:hover { background: var(--g-gold-hover); }
+body.lt-blue.auth .btn-primary .spinner { border-color: rgba(29, 18, 49, .3); border-top-color: var(--g-plum); }
+
+/* ── Glass buttons: Google, Apple, country / brand choices, outline ── */
+body.lt-blue.auth :is(.btn-social, .btn-country) {
+  background: var(--g-fill);
+  border: 1px solid var(--g-line);
+  border-radius: 14px;
+  color: #fff;
+}
+body.lt-blue.auth :is(.btn-social, .btn-country):hover,
+body.lt-blue.auth :is(.btn-social, .btn-country):active { background: var(--g-fill-hover); border-color: rgba(255, 255, 255, .45); }
+body.lt-blue.auth .btn-outline { border: 1px solid var(--g-line); color: #fff; background: var(--g-fill); border-radius: 14px; }
+body.lt-blue.auth .btn-outline:active { background: var(--g-fill-hover); }
+
+/* ── Divider ── */
+body.lt-blue.auth .divider-line { background: var(--g-line); }
+body.lt-blue.auth .divider-text { color: var(--g-faint); }
+
+/* ── Password strength (sign up) ── */
+body.lt-blue.auth .strength-bar { background: rgba(255, 255, 255, .15); }
+
+/* ── Success / status badges ── */
+body.lt-blue.auth :is(.success-icon, .status-icon.success) { background: var(--g-gold); color: var(--g-plum); border-radius: 50%; }
+body.lt-blue.auth :is(.success-icon, .status-icon.success) .ti { color: var(--g-plum); }
+body.lt-blue.auth .checking-spinner { border-color: var(--g-line); border-top-color: var(--g-gold); }
+
+/* ── Messages pop-up ── */
+body.lt-blue.auth .toast { background: #fff; color: var(--g-plum); }
+
+/* ── Keyboard focus ── */
+body.lt-blue.auth :is(a, button):focus-visible { outline: 2px solid var(--g-gold); outline-offset: 3px; }
+
+/* ── Phones: same card, a little less blur so older phones stay smooth ── */
+@media (max-width: 600px) {
+  body.lt-blue.auth .auth-shell,
+  body.lt-blue.auth .page > .card {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
